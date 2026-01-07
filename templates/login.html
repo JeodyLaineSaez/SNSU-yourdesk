@@ -1,0 +1,154 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid min-vh-100 d-flex align-items-center justify-content-center py-5" style="background: white;">
+  <div class="row w-100 justify-content-center">
+    <div class="col-lg-5 col-md-7 col-sm-9">
+      <div class="card shadow-lg border-0 rounded-lg">
+        <div class="card-header text-white text-center py-4" style="background-color: #006400;">
+          <h3 class="mb-0">
+            <i class="fas fa-sign-in-alt me-2"></i>Login Your Account
+          </h3>
+          <p class="mb-0 small">Welcome to SNSU's Front Office Operation and Management System</p>
+        </div>
+        <div class="card-body p-5">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+              {% for error in form.non_field_errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <form method="POST" action="{% url 'login' %}" id="loginForm" novalidate>
+            {% csrf_token %}
+
+            <div class="mb-3">
+              <label for="{{ form.username.id_for_label }}" class="form-label fw-bold">
+                <i class="fas fa-user-circle me-1"></i>Username
+              </label>
+              <div class="input-group">
+                <input type="text" name="{{ form.username.name }}" class="form-control"
+                       value="{{ form.username.value }}" placeholder="Enter your username" required>
+              </div>
+              <div class="invalid-feedback">{{ form.username.errors }}</div>
+            </div>
+
+            <div class="mb-4">
+              <label for="{{ form.password.id_for_label }}" class="form-label fw-bold">
+                <i class="fas fa-key me-1"></i>Password
+              </label>
+              <div class="input-group">
+                <input type="password" name="{{ form.password.name }}" class="form-control"
+                       value="{{ form.password.value }}" placeholder="Enter your password" required>
+                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                  <i class="fas fa-eye" id="eyeIcon"></i>
+                </button>
+              </div>
+              <div class="invalid-feedback">{{ form.password.errors }}</div>
+            </div>
+
+            <div class="mb-3 form-check">
+              <input type="checkbox" class="form-check-input" id="remember-me" name="remember-me">
+              <label class="form-check-label fw-bold" for="remember-me">
+                <i class="fas fa-memory me-1"></i>Remember me
+              </label>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary btn-lg"></i>Login
+              </button>
+            </div>
+
+            <div class="text-center mt-3">
+              <p class="mb-0">Don't have an account?
+                <a href="{% url 'register' %}" class="text-primary fw-bold text-decoration-none">
+                  <i class="fas fa-user-plus me-1"></i>Register
+                </a>
+              </p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('loginForm');
+  const togglePassword = document.getElementById('togglePassword');
+  const passwordInput = document.querySelector('input[name="password"]');
+  const eyeIcon = document.getElementById('eyeIcon');
+
+  // Password toggle functionality
+  togglePassword.addEventListener('click', function() {
+    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+    passwordInput.setAttribute('type', type);
+    eyeIcon.classList.toggle('fa-eye');
+    eyeIcon.classList.toggle('fa-eye-slash');
+  });
+
+  // Form validation
+  form.addEventListener('submit', function(event) {
+    if (!form.checkValidity()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    form.classList.add('was-validated');
+  });
+
+  // Real-time validation feedback
+  const inputs = form.querySelectorAll('input');
+  inputs.forEach(input => {
+    input.addEventListener('blur', function() {
+      if (this.checkValidity()) {
+        this.classList.remove('is-invalid');
+        this.classList.add('is-valid');
+      } else {
+        this.classList.remove('is-valid');
+        this.classList.add('is-invalid');
+      }
+    });
+  });
+});
+</script>
+
+<style>
+.card {
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.95) !important;
+}
+
+.form-control:focus {
+  border-color: #006400;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #006400 0%, #004d00 100%);
+  border: none;
+  transition: transform 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #004d00 0%, #003300 100%);
+}
+
+.invalid-feedback {
+  display: block;
+}
+
+.was-validated .form-control:valid {
+  border-color: #28a745;
+}
+
+.was-validated .form-control:invalid {
+  border-color: #dc3545;
+}
+</style>
+
+{% endblock %}
+
+

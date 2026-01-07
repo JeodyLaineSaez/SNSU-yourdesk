@@ -1,0 +1,31 @@
+INFO 2025-12-03 05:43:01,182 autoreload 9715 134768501145728 Watching for file changes with StatReloader
+INFO 2025-12-03 05:44:47,719 autoreload 9923 123629756268672 Watching for file changes with StatReloader
+INFO 2025-12-03 05:46:22,797 views 9923 123629626980032 Print booking request for booking_uid=64789e03-e608-4c7b-8665-cce15e3d911b by user admin
+DEBUG 2025-12-03 05:46:22,799 views 9923 123629626980032 Booking found: 64789e03-e608-4c7b-8665-cce15e3d911b, status: completed, payment_status: paid
+INFO 2025-12-03 05:46:22,800 views 9923 123629626980032 Attempting to generate PDF receipt
+INFO 2025-12-03 05:46:22,956 views 9923 123629626980032 PDF generated successfully for booking 64789e03-e608-4c7b-8665-cce15e3d911b
+DEBUG 2025-12-03 05:46:22,956 views 9923 123629626980032 PDF response prepared for booking 64789e03-e608-4c7b-8665-cce15e3d911b
+INFO 2025-12-03 05:46:39,099 autoreload 10153 132753984254080 Watching for file changes with StatReloader
+INFO 2025-12-03 05:49:08,180 views 9923 123629626980032 Payment processed successfully for booking d5b0548d-af50-4648-9ba2-58de573fc189 by user admin
+DEBUG 2025-12-03 05:49:08,180 views 9923 123629626980032 Receipt context prepared for booking d5b0548d-af50-4648-9ba2-58de573fc189: payment_method=cash, amount_tendered=99000.01, change=93000.01
+INFO 2025-12-03 05:49:34,765 views 9923 123629626980032 Print booking request for booking_uid=d5b0548d-af50-4648-9ba2-58de573fc189 by user admin
+DEBUG 2025-12-03 05:49:34,767 views 9923 123629626980032 Booking found: d5b0548d-af50-4648-9ba2-58de573fc189, status: confirmed, payment_status: paid
+INFO 2025-12-03 05:49:34,768 views 9923 123629626980032 Attempting to generate PDF receipt
+INFO 2025-12-03 05:49:34,778 views 9923 123629626980032 PDF generated successfully for booking d5b0548d-af50-4648-9ba2-58de573fc189
+DEBUG 2025-12-03 05:49:34,778 views 9923 123629626980032 PDF response prepared for booking d5b0548d-af50-4648-9ba2-58de573fc189
+INFO 2025-12-03 05:49:42,265 views 9923 123629626980032 Print booking request for booking_uid=d5b0548d-af50-4648-9ba2-58de573fc189 by user admin
+DEBUG 2025-12-03 05:49:42,268 views 9923 123629626980032 Booking found: d5b0548d-af50-4648-9ba2-58de573fc189, status: confirmed, payment_status: paid
+INFO 2025-12-03 05:49:42,268 views 9923 123629626980032 Attempting to generate PDF receipt
+INFO 2025-12-03 05:49:42,279 views 9923 123629626980032 PDF generated successfully for booking d5b0548d-af50-4648-9ba2-58de573fc189
+DEBUG 2025-12-03 05:49:42,279 views 9923 123629626980032 PDF response prepared for booking d5b0548d-af50-4648-9ba2-58de573fc189
+INFO 2025-12-03 05:53:42,339 views 9923 123629626980032 Print booking request for booking_uid=6c29f1a6-77f3-43ae-bb7f-44c13e10727a by user admin
+DEBUG 2025-12-03 05:53:42,342 views 9923 123629626980032 Booking found: 6c29f1a6-77f3-43ae-bb7f-44c13e10727a, status: completed, payment_status: pending
+INFO 2025-12-03 05:53:42,342 views 9923 123629626980032 Attempting to generate PDF receipt
+INFO 2025-12-03 05:53:42,353 views 9923 123629626980032 PDF generated successfully for booking 6c29f1a6-77f3-43ae-bb7f-44c13e10727a
+DEBUG 2025-12-03 05:53:42,353 views 9923 123629626980032 PDF response prepared for booking 6c29f1a6-77f3-43ae-bb7f-44c13e10727a
+INFO 2025-12-03 06:03:58,021 views 9923 123629626980032 Print booking request for booking_uid=dc816885-2981-4c5f-b6a5-fe23307135ca by user admin
+DEBUG 2025-12-03 06:03:58,023 views 9923 123629626980032 Booking found: dc816885-2981-4c5f-b6a5-fe23307135ca, status: completed, payment_status: pending
+INFO 2025-12-03 06:03:58,024 views 9923 123629626980032 Attempting to generate PDF receipt
+INFO 2025-12-03 06:03:58,033 views 9923 123629626980032 PDF generated successfully for booking dc816885-2981-4c5f-b6a5-fe23307135ca
+DEBUG 2025-12-03 06:03:58,033 views 9923 123629626980032 PDF response prepared for booking dc816885-2981-4c5f-b6a5-fe23307135ca
+INFO 2025-12-03 06:13:23,817 autoreload 9923 123629756268672 /home/vince/YourDesk/home/views.py changed, reloading.

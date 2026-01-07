@@ -1,0 +1,252 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid min-vh-100 d-flex align-items-center justify-content-center py-5" style="background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);">
+  <div class="row w-100 justify-content-center">
+    <div class="col-lg-6 col-md-8 col-sm-10">
+      <div class="card shadow-lg border-0 rounded-lg">
+        <div class="card-header text-white text-center py-4" style="background-color: #006400;">
+          <h3 class="mb-0">
+            <i class="fas fa-user-plus me-2"></i>Create Your Account
+          </h3>
+          <p class="mb-0 small">Join Your Desk Hotel Reservation System</p>
+        </div>
+        <div class="card-body p-5">
+          <form method="POST" action="{% url 'register' %}" id="registerForm" novalidate>
+            {% csrf_token %}
+
+           <div class="row">
+             <div class="col-md-6 mb-3">
+               <label for="{{ form.first_name.id_for_label }}" class="form-label fw-bold">First Name
+               </label>
+               <div class="input-group">
+                 <input type="text" name="{{ form.first_name.name }}" class="form-control"
+                        value="{{ form.first_name.value }}" placeholder="Enter your first name" required>
+               </div>
+               <div class="invalid-feedback">{{ form.first_name.errors }}</div>
+             </div>
+             <div class="col-md-6 mb-3">
+               <label for="{{ form.last_name.id_for_label }}" class="form-label fw-bold">Last Name
+               </label>
+               <div class="input-group">
+                 <input type="text" name="{{ form.last_name.name }}" class="form-control"
+                        value="{{ form.last_name.value }}" placeholder="Enter your last name" required>
+               </div>
+               <div class="invalid-feedback">{{ form.last_name.errors }}</div>
+             </div>
+           </div>
+
+            <div class="mb-3">
+              <label for="{{ form.username.id_for_label }}" class="form-label fw-bold">Username
+              </label>
+              <div class="input-group">
+                <input type="text" name="{{ form.username.name }}" class="form-control"
+                       value="{{ form.username.value }}" placeholder="Enter a unique username" required>
+              </div>
+              <div class="invalid-feedback">{{ form.username.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="{{ form.email.id_for_label }}" class="form-label fw-bold">Email Address
+              </label>
+              <div class="input-group">
+                <input type="email" name="{{ form.email.name }}" class="form-control"
+                       value="{{ form.email.value }}" placeholder="Enter your email address" required>
+              </div>
+              <div class="invalid-feedback">{{ form.email.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="{{ form.phone_number.id_for_label }}" class="form-label fw-bold">Phone Number
+              </label>
+              <div class="input-group">
+                <input type="tel" name="{{ form.phone_number.name }}" class="form-control"
+                       value="{{ form.phone_number.value }}" placeholder="09XXXXXXXXX" pattern="[0-9]{11}" maxlength="11" required>
+              </div>
+              <div class="invalid-feedback">{{ form.phone_number.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="{{ form.address.id_for_label }}" class="form-label fw-bold"></i>Address
+              </label>
+              <div class="input-group">
+                <textarea name="{{ form.address.name }}" class="form-control" rows="2"
+                          placeholder="Enter your complete address" required>{{ form.address.value }}</textarea>
+              </div>
+              <div class="invalid-feedback">{{ form.address.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="{{ form.password1.id_for_label }}" class="form-label fw-bold"></i>Password
+              </label>
+              <div class="input-group">
+                <input type="password" name="{{ form.password1.name }}" class="form-control"
+                       value="{{ form.password1.value }}" placeholder="Create a strong password" required>
+                <button class="btn btn-outline-secondary" type="button" id="togglePassword1">
+                  <i class="fas fa-eye" id="eyeIcon1"></i>
+                </button>
+              </div>
+              <div class="invalid-feedback">{{ form.password1.errors }}</div>
+              <div class="form-text">
+                <small class="text-muted">
+                  • Your password can’t be too similar to your other personal information.<br>
+                  • Your password must contain at least 8 characters.<br>
+                  • Your password can’t be a commonly used password.<br>
+                  • Your password can’t be entirely numeric.
+                </small>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label for="{{ form.password2.id_for_label }}" class="form-label fw-bold"></i>Confirm Password
+              </label>
+              <div class="input-group">
+                <input type="password" name="{{ form.password2.name }}" class="form-control"
+                       value="{{ form.password2.value }}" placeholder="Confirm your password" required>
+                <button class="btn btn-outline-secondary" type="button" id="togglePassword2">
+                  <i class="fas fa-eye" id="eyeIcon2"></i>
+                </button>
+              </div>
+              <div class="invalid-feedback">{{ form.password2.errors }}</div>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary btn-lg"></i>Register
+              </button>
+            </div>
+
+            <div class="text-center mt-3">
+              <p class="mb-0">Already have an account?
+                <a href="{% url 'login' %}" class="text-primary fw-bold text-decoration-none">
+                  <i class="fas fa-sign-in-alt me-1"></i>Login
+                </a>
+              </p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('registerForm');
+  const phoneInput = document.querySelector('input[name="phone_number"]');
+  const passwordInput = document.querySelector('input[name="password1"]');
+  const confirmPasswordInput = document.querySelector('input[name="password2"]');
+
+  // Phone number validation
+  phoneInput.addEventListener('input', function() {
+    const value = this.value.replace(/\D/g, '');
+    this.value = value;
+    if (value.length !== 11) {
+      this.setCustomValidity('Phone number must be exactly 11 digits');
+    } else {
+      this.setCustomValidity('');
+    }
+  });
+
+  // Password confirmation validation
+  confirmPasswordInput.addEventListener('input', function() {
+    if (this.value !== passwordInput.value) {
+      this.setCustomValidity('Passwords do not match');
+    } else {
+      this.setCustomValidity('');
+    }
+  });
+
+  passwordInput.addEventListener('input', function() {
+    if (confirmPasswordInput.value && this.value !== confirmPasswordInput.value) {
+      confirmPasswordInput.setCustomValidity('Passwords do not match');
+    } else {
+      confirmPasswordInput.setCustomValidity('');
+    }
+  });
+
+  // Form validation
+  form.addEventListener('submit', function(event) {
+    if (!form.checkValidity()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    form.classList.add('was-validated');
+  });
+
+  // Password toggle functionality
+  const togglePassword1 = document.getElementById('togglePassword1');
+  const togglePassword2 = document.getElementById('togglePassword2');
+  const password1 = document.querySelector('input[name="password1"]');
+  const password2 = document.querySelector('input[name="password2"]');
+  const eyeIcon1 = document.getElementById('eyeIcon1');
+  const eyeIcon2 = document.getElementById('eyeIcon2');
+
+  togglePassword1.addEventListener('click', function() {
+    const type = password1.getAttribute('type') === 'password' ? 'text' : 'password';
+    password1.setAttribute('type', type);
+    eyeIcon1.classList.toggle('fa-eye');
+    eyeIcon1.classList.toggle('fa-eye-slash');
+  });
+
+  togglePassword2.addEventListener('click', function() {
+    const type = password2.getAttribute('type') === 'password' ? 'text' : 'password';
+    password2.setAttribute('type', type);
+    eyeIcon2.classList.toggle('fa-eye');
+    eyeIcon2.classList.toggle('fa-eye-slash');
+  });
+
+  // Real-time validation feedback
+  const inputs = form.querySelectorAll('input, textarea');
+  inputs.forEach(input => {
+    input.addEventListener('blur', function() {
+      if (this.checkValidity()) {
+        this.classList.remove('is-invalid');
+        this.classList.add('is-valid');
+      } else {
+        this.classList.remove('is-valid');
+        this.classList.add('is-invalid');
+      }
+    });
+  });
+});
+</script>
+
+<style>
+.card {
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.95) !important;
+}
+
+.form-control:focus {
+  border-color: #006400;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.btn-primary {
+  background:#006400;
+  border: none;
+  transition: transform 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  background: #006400;
+}
+
+.invalid-feedback {
+  display: block;
+}
+
+.was-validated .form-control:valid {
+  border-color: #28a745;
+}
+
+.was-validated .form-control:invalid {
+  border-color: #dc3545;
+}
+</style>
+
+{% endblock %}
+
+

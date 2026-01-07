@@ -1,0 +1,302 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header {% if receipt %}bg-success{% else %}bg-primary{% endif %} text-white">
+                    <h4 class="mb-0">
+                        {% if receipt %}
+                        <i class="fas fa-receipt me-2"></i>Payment Receipt
+                        {% else %}
+                        <i class="fas fa-credit-card me-2"></i>Payment for Booking
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Booking Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-info-circle me-2"></i>Booking Summary</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Booking ID:</strong></td>
+                                    <td>#{{ booking.uid|slice:":8" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Hotel:</strong></td>
+                                    <td>{{ booking.hotel.hotel_name }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Check-in:</strong></td>
+                                    <td>{{ booking.start_date|date:"M d, Y" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Check-out:</strong></td>
+                                    <td>{{ booking.end_date|date:"M d, Y" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Nights:</strong></td>
+                                    <td>{{ nights }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-user me-2"></i>Guest Information</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Name:</strong></td>
+                                    <td>{{ booking.user.first_name }} {{ booking.user.last_name }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Email:</strong></td>
+                                    <td>{{ booking.email }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Phone:</strong></td>
+                                    <td>{{ booking.phone_number }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Price Breakdown -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="mb-3"><i class="fas fa-calculator me-2"></i>Price Breakdown</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td>Base Price (₱{{ booking.hotel.hotel_price }}/night × {{ nights }} nights):</td>
+                                    <td class="text-end">₱{{ base_price_total }}</td>
+                                </tr>
+                                {% if booking.room_type == "AC" %}
+                                <tr>
+                                    <td>AC Room Surcharge (₱500/night × {{ nights }} nights):</td>
+                                    <td class="text-end">₱{{ surcharge }}</td>
+                                </tr>
+                                {% endif %}
+                                <tr class="border-top">
+                                    <td><strong>Total Amount Due:</strong></td>
+                                    <td class="text-end"><strong class="text-success h5">₱{{ booking.total_price }}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    {% if receipt %}
+                    <!-- Payment Receipt -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="mb-3"><i class="fas fa-receipt me-2"></i>Payment Details</h5>
+                            <div class="alert alert-success">
+                                <h6><i class="fas fa-check-circle me-2"></i>Payment Successful!</h6>
+                                <table class="table table-borderless mb-0">
+                                    <tr>
+                                        <td><strong>Payment Method:</strong></td>
+                                        <td>{{ payment_method|title }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Amount Tendered:</strong></td>
+                                        <td>₱{{ amount_tendered }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Total Amount:</strong></td>
+                                        <td>₱{{ booking.total_price }}</td>
+                                    </tr>
+                                    {% if change_amount > 0 %}
+                                    <tr class="border-top">
+                                        <td><strong>Change:</strong></td>
+                                        <td class="text-success"><strong>₱{{ change_amount }}</strong></td>
+                                    </tr>
+                                    {% endif %}
+                                    <tr>
+                                        <td><strong>Payment Date:</strong></td>
+                                        <td>{{ booking.created_at|date:"M d, Y" }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons for Receipt -->
+                    <div class="row">
+                        <div class="col-12 text-center">
+                            <a href="{% url 'reservation' %}" class="btn btn-secondary me-3">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Reservations
+                            </a>
+                            <a href="{% url 'print_booking' booking.uid %}" class="btn btn-primary" target="_blank">
+                                <i class="fas fa-print me-1"></i>Print Receipt
+                            </a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <form method="post" id="paymentForm" data-total-amount="{{ booking.total_price }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="booking_uid" value="{{ booking.uid }}">
+
+                        <!-- Payment Method Selection -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="mb-3"><i class="fas fa-money-bill-wave me-2"></i>Payment Method</h5>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="payment_method" id="cash" value="cash" checked>
+                                            <label class="form-check-label" for="cash">
+                                                <i class="fas fa-money-bill-wave me-2"></i>Cash
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="payment_method" id="gcash" value="gcash">
+                                            <label class="form-check-label" for="gcash">
+                                                <i class="fas fa-mobile-alt me-2"></i>GCash
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Amount Tendered -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="amount_tendered" class="form-label">
+                                    <strong>Amount Tendered (₱)</strong>
+                                </label>
+                                <input type="number" class="form-control form-control-lg" id="amount_tendered"
+                                       name="amount_tendered" min="{{ booking.total_price }}" step="0.01" required>
+                                <div class="form-text">Minimum amount: ₱{{ booking.total_price }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label"><strong>Change</strong></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₱</span>
+                                    <input type="text" class="form-control form-control-lg" id="change_amount" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <a href="{% url 'reservation' %}" class="btn btn-secondary me-3">
+                                    <i class="fas fa-arrow-left me-1"></i>Back to Reservations
+                                </a>
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="fas fa-check me-1"></i>Process Payment
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const amountTenderedInput = document.getElementById('amount_tendered');
+    const changeAmountInput = document.getElementById('change_amount');
+    const paymentForm = document.getElementById('paymentForm');
+
+    if (paymentForm) {
+        const totalAmount = parseFloat(paymentForm.dataset.totalAmount) || 0;
+
+        function calculateChange() {
+            const tendered = parseFloat(amountTenderedInput.value) || 0;
+            const change = tendered - totalAmount;
+            changeAmountInput.value = change >= 0 ? change.toFixed(2) : '0.00';
+        }
+
+        amountTenderedInput.addEventListener('input', calculateChange);
+
+        // Set initial minimum value
+        amountTenderedInput.min = totalAmount;
+        amountTenderedInput.value = totalAmount;
+
+        calculateChange();
+    }
+});
+</script>
+
+<style>
+.card {
+    border: none;
+    border-radius: 10px;
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+
+.table td {
+    padding: 0.5rem;
+}
+
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.btn-lg {
+    padding: 0.75rem 2rem;
+    font-size: 1.1rem;
+}
+
+/* Print styles */
+@media print {
+    body {
+        background-color: white !important;
+    }
+
+    /* Hide navigation and other non-receipt elements */
+    nav.navbar {
+        display: none !important;
+    }
+
+    /* Hide action buttons */
+    .btn, button {
+        display: none !important;
+    }
+
+    /* Hide AI chat widget if present */
+    #ai-chat-widget {
+        display: none !important;
+    }
+
+    /* Adjust card styling for print */
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+
+    .card-header {
+        background-color: #f8f9fa !important;
+        color: #000 !important;
+        border-bottom: 1px solid #ddd !important;
+    }
+
+    /* Ensure receipt content is visible */
+    .alert-success {
+        border: 1px solid #28a745 !important;
+        background-color: #d4edda !important;
+        color: #155724 !important;
+    }
+
+    /* Add page break controls */
+    .page-break {
+        page-break-before: always;
+    }
+
+    /* Hide any footer */
+    footer {
+        display: none !important;
+    }
+}
+</style>
+{% endif %}
+{% endblock %}

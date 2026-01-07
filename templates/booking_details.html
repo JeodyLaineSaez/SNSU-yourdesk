@@ -1,0 +1,414 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Booking Details
+                    </h4>
+                    <div>
+                        <button type="button" class="btn btn-light btn-sm me-2" onclick="printBooking('{{ booking.uid }}')">
+                            <i class="fas fa-print me-1"></i>Print
+                        </button>
+                        {% if user.userprofile.role == 'staff' and booking.status == "pending" %}
+                        <form method="post" action="{% url 'confirm_booking' booking.uid %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-sm me-2"
+                                    onclick="return confirm('Are you sure you want to confirm this booking?')">
+                                <i class="fas fa-check me-1"></i>Confirm
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.userprofile.role == 'staff' and booking.status == "confirmed" %}
+                        <form method="post" action="{% url 'check_in_booking' booking.uid %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary btn-sm me-2"
+                                    onclick="return confirm('Are you sure you want to check in this guest?')">
+                                <i class="fas fa-sign-in-alt me-1"></i>Check In
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.userprofile.role == 'staff' and booking.status in "checked_in,in_house" %}
+                        <form method="post" action="{% url 'check_out_booking' booking.uid %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary btn-sm me-2"
+                                    onclick="return confirm('Are you sure you want to check out this guest?')">
+                                <i class="fas fa-sign-out-alt me-1"></i>Check Out
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.userprofile.role == 'staff' and booking.status == "checked_out" %}
+                        <form method="post" action="{% url 'complete_booking' booking.uid %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-sm me-2"
+                                    onclick="return confirm('Are you sure you want to complete this booking?')">
+                                <i class="fas fa-check-double me-1"></i>Complete
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.userprofile.role == 'staff' and booking.status == "confirmed" %}
+                        <form method="post" action="{% url 'mark_no_show' booking.uid %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-dark btn-sm me-2"
+                                    onclick="return confirm('Are you sure you want to mark this as no-show?')">
+                                <i class="fas fa-user-times me-1"></i>No Show
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.userprofile.role == 'staff' and booking.status in "checked_in,in_house,checked_out" %}
+                        <form method="post" action="{% url 'mark_overstay' booking.uid %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning btn-sm me-2"
+                                    onclick="return confirm('Are you sure you want to mark this as overstay?')">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Overstay
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.userprofile.role == 'staff' and booking.status == "pending" %}
+                        <a href="{% url 'modify_booking' booking.uid %}" class="btn btn-warning btn-sm me-2">
+                            <i class="fas fa-edit me-1"></i>Modify
+                        </a>
+                        {% endif %}
+                        {% if user.userprofile.role == 'staff' and booking.status in "pending,confirmed" %}
+                        <button type="button" class="btn btn-danger btn-sm" onclick="cancelBooking('{{ booking.uid }}')">
+                            <i class="fas fa-times me-1"></i>Cancel
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Hotel Information -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <img src="/media/{{ hotel.hotel_images.first.images|default:'hotels/wp6836459.webp' }}"
+                                 class="img-fluid rounded" alt="Hotel Image" style="max-height: 250px;">
+                        </div>
+                        <div class="col-md-8">
+                            <h3 class="text-primary mb-2">{{ hotel.hotel_name }}</h3>
+                            <p class="text-muted mb-2"><i class="fas fa-map-marker-alt me-1"></i>{{ hotel.place }}</p>
+                            <p class="mb-2">{{ hotel.description }}</p>
+
+                            <!-- Hotel Amenities -->
+                            {% if hotel.amenities.all %}
+                            <div class="mb-3">
+                                <strong>Amenities:</strong>
+                                {% for amenity in hotel.amenities.all %}
+                                <span class="badge bg-light text-dark me-1">{{ amenity.amenity_name }}</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Booking Information -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-calendar-check me-2"></i>Booking Information</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Booking ID:</strong></td>
+                                    <td>#{{ booking.uid|slice:":8" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Status:</strong></td>
+                                    <td>
+                                        {% if booking.status == "confirmed" %}
+                                            <span class="badge bg-success">Confirmed</span>
+                                        {% elif booking.status == "pending" %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% elif booking.status == "cancelled" %}
+                                            <span class="badge bg-danger">Cancelled</span>
+                                        {% elif booking.status == "completed" %}
+                                            <span class="badge bg-info">Completed</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ booking.status|title }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Payment Status:</strong></td>
+                                    <td>
+                                        {% if booking.payment_status == "paid" %}
+                                            <span class="badge bg-success">Paid</span>
+                                        {% elif booking.payment_status == "pending" %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ booking.payment_status|title }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Booking Type:</strong></td>
+                                    <td>{{ booking.booking_type|title }}</td>
+                                </tr>
+                                {% if booking.created_at %}
+                                <tr>
+                                    <td><strong>Booked On:</strong></td>
+                                    <td>{{ booking.created_at|date:"M d, Y" }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-user me-2"></i>Guest Information</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Name:</strong></td>
+                                    <td>{{ booking.user.first_name }} {{ booking.user.last_name }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Email:</strong></td>
+                                    <td>{{ booking.email }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Phone:</strong></td>
+                                    <td>{{ booking.phone_number }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>City:</strong></td>
+                                    <td>{{ booking.city }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Stay Details -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-calendar-alt me-2"></i>Stay Details</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Check-in:</strong></td>
+                                    <td>{{ booking.start_date|date:"l, F d, Y" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Check-out:</strong></td>
+                                    <td>{{ booking.end_date|date:"l, F d, Y" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Nights:</strong></td>
+                                    <td>{{ nights }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Room Type:</strong></td>
+                                    <td>{{ booking.room_type|title|default:"Standard" }}</td>
+                                </tr>
+                                {% if booking.assigned_room %}
+                                <tr>
+                                    <td><strong>Room Number:</strong></td>
+                                    <td>{{ booking.assigned_room.room_number }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-users me-2"></i>Guests</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Adults:</strong></td>
+                                    <td>{{ booking.adults_count }}</td>
+                                </tr>
+                                {% if booking.children_count %}
+                                <tr>
+                                    <td><strong>Children:</strong></td>
+                                    <td>{{ booking.children_count }}</td>
+                                </tr>
+                                {% endif %}
+                                {% if booking.babies_count %}
+                                <tr>
+                                    <td><strong>Babies:</strong></td>
+                                    <td>{{ booking.babies_count }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Special Requests -->
+                    {% if booking.special_requests %}
+                    <hr>
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="mb-3"><i class="fas fa-sticky-note me-2"></i>Special Requests</h5>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                {{ booking.special_requests }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Cancellation Info -->
+                    {% if booking.status == "cancelled" %}
+                    <hr>
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="mb-3"><i class="fas fa-times-circle me-2 text-danger"></i>Cancellation Details</h5>
+                            <div class="alert alert-danger">
+                                <strong>Cancellation Reason:</strong> {{ booking.cancellation_reason|default:"No reason provided" }}<br>
+                                {% if booking.cancellation_date %}
+                                <strong>Cancelled On:</strong> {{ booking.cancellation_date|date:"M d, Y \a\t g:i A" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <hr>
+
+                    <!-- Price Breakdown -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-calculator me-2"></i>Price Breakdown</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td>Base Price (₱{{ hotel.hotel_price }}/night × {{ nights }} nights):</td>
+                                    <td class="text-end">₱{{ base_price_total }}</td>
+                                </tr>
+                                {% if booking.room_type == "AC" %}
+                                <tr>
+                                    <td>AC Room Surcharge (₹500/night × {{ nights }} nights):</td>
+                                    <td class="text-end">₹{{ surcharge }}</td>
+                                </tr>
+                                {% endif %}
+                                <tr class="border-top">
+                                    <td><strong>Total Amount:</strong></td>
+                                    <td class="text-end"><strong class="text-success h5">₱{{ booking.total_price }}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div class="col-md-6">
+                            <!-- Reviews Section -->
+                            {% if reviews %}
+                            <h5 class="mb-3"><i class="fas fa-star me-2"></i>Your Reviews</h5>
+                            {% for review in reviews %}
+                            <div class="card border-warning mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <strong>Rating: {{ review.rating }}/5 stars</strong>
+                                        <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                                    </div>
+                                    {% if review.review_text %}
+                                    <p class="mb-0">{{ review.review_text }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% else %}
+                            <h5 class="mb-3"><i class="fas fa-star me-2"></i>Reviews</h5>
+                            <p class="text-muted">No reviews yet. Share your experience after your stay!</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12 text-center">
+                            <a href="{% url 'reservation' %}" class="btn btn-secondary me-2">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Reservations
+                            </a>
+                            <button type="button" class="btn btn-primary" onclick="printBooking('{{ booking.uid }}')">
+                                <i class="fas fa-print me-1"></i>Print Confirmation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancellation Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="cancelModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Cancel Reservation
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="cancelForm" method="post" action="{% url 'cancel_booking' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel this reservation?</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> Cancellation policies may apply. Please contact us for more information.
+                    </div>
+                    <input type="hidden" id="cancelBookingId" name="booking_id">
+                    <div class="mb-3">
+                        <label for="cancellationReason" class="form-label">
+                            Reason for cancellation (optional):
+                        </label>
+                        <textarea class="form-control" id="cancellationReason" name="reason" rows="3"
+                                  placeholder="Please tell us why you're cancelling..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <p class="text-muted">
+                            <i class="fas fa-phone me-2"></i>
+                            For assistance, contact us at: <strong>91343658214</strong>
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Keep Reservation
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>Confirm Cancellation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function printBooking(bookingId) {
+    window.open(`/print-booking/${bookingId}/`, '_blank');
+}
+
+function cancelBooking(bookingId) {
+    document.getElementById('cancelBookingId').value = bookingId;
+    const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+    modal.show();
+}
+</script>
+
+<style>
+.card {
+    border: none;
+    border-radius: 10px;
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+
+.table td {
+    padding: 0.5rem;
+}
+
+.badge {
+    font-size: 0.8em;
+}
+</style>
+{% endblock %}

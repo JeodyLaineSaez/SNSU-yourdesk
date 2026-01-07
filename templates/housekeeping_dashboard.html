@@ -1,0 +1,113 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Housekeeping Dashboard</h2>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Clean Rooms</h5>
+                    <h3>{{ clean_rooms }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-secondary">
+                <div class="card-body">
+                    <h5 class="card-title">Dirty Rooms</h5>
+                    <h3>{{ dirty_rooms }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger">
+                <div class="card-body">
+                    <h5 class="card-title">Occupied Rooms</h5>
+                    <h3>{{ occupied_rooms }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5 class="card-title">Under Maintenance</h5>
+                    <h3>{{ maintenance_rooms }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h3>Room Status Overview</h3>
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for room in room_statuses %}
+                <tr>
+                    <td>{{ room.hotel.hotel_name }}</td>
+                    <td>
+                        <span class="badge bg-{% if room.status == 'available' or room.status == 'clean' %}success{% elif room.status == 'occupied' %}danger{% elif room.status == 'dirty' %}secondary{% elif room.status == 'maintenance' %}warning{% else %}info{% endif %}">
+                            {{ room.status|title }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if room.status == 'occupied' %}
+                            <button class="btn btn-sm btn-success" onclick="updateRoomStatus('{{ room.uid }}', 'dirty')">Mark Dirty</button>
+                        {% elif room.status == 'dirty' %}
+                            <button class="btn btn-sm btn-primary" onclick="updateRoomStatus('{{ room.uid }}', 'cleaning')">Start Cleaning</button>
+                        {% elif room.status == 'cleaning' %}
+                            <button class="btn btn-sm btn-success" onclick="updateRoomStatus('{{ room.uid }}', 'clean')">Mark Clean</button>
+                        {% elif room.status == 'clean' %}
+                            <button class="btn btn-sm btn-info" onclick="updateRoomStatus('{{ room.uid }}', 'available')">Make Available</button>
+                        {% endif %}
+                        <button class="btn btn-sm btn-warning" onclick="updateRoomStatus('{{ room.uid }}', 'maintenance')">Maintenance</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function updateRoomStatus(roomUid, newStatus) {
+    if (confirm(`Are you sure you want to mark this room as ${newStatus}?`)) {
+        // Create a form and submit it
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '{% url "update_room_status" %}';
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (csrfToken) {
+            form.appendChild(csrfToken.cloneNode(true));
+        }
+
+        // Add hidden inputs
+        const inputs = [
+            { name: 'hotel', value: '' }, // Will be set by backend
+            { name: 'room_number', value: roomUid },
+            { name: 'status', value: newStatus }
+        ];
+
+        inputs.forEach(inputData => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = inputData.name;
+            input.value = inputData.value;
+            form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

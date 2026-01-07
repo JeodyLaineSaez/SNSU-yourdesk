@@ -1,0 +1,327 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">
+        <i class="fas fa-boxes me-2"></i>
+        Manage Inventory
+    </h2>
+
+    <!-- Low Stock Alerts -->
+    {% if low_stock_items %}
+    <div class="alert alert-warning mb-4">
+        <h5><i class="fas fa-exclamation-triangle me-2"></i>Low Stock Alerts</h5>
+        <p>The following items are running low:</p>
+        <ul class="mb-0">
+            {% for item in low_stock_items %}
+            <li>{{ item.item_name }} ({{ item.room.hotel.hotel_name }}) - Only {{ item.quantity }} {{ item.unit }} remaining (Min: {{ item.min_stock_level }})</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- Add/Update Inventory Form -->
+    <div class="card mb-4">
+        <div class="card-header text-white" style="background: linear-gradient(135deg, #006400 0%, #004d00 100%);">
+            <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Add/Update Inventory Item</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="item_name" class="form-label">Item Name</label>
+                        <input type="text" name="item_name" id="item_name" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="category" class="form-label">Category</label>
+                        <select name="category" id="category" class="form-select" required>
+                            {% for value, display in categories %}
+                            <option value="{{ value }}">{{ display }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input type="number" name="quantity" id="quantity" class="form-control" min="0" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="unit" class="form-label">Unit</label>
+                        <select name="unit" id="unit" class="form-select" required>
+                            <option value="pc/s">pc/s</option>
+                            <option value="set/s">set/s</option>
+                            <option value="box/s">box/s</option>
+                            <option value="packs">packs</option>
+                            <option value="bottle/s">bottle/s</option>
+                            <option value="gallon/s">gallon/s</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="status" class="form-label">Status</label>
+                        <select name="status" id="status" class="form-select" required>
+                            <option value="available">Available</option>
+                            <option value="in_use">In Use</option>
+                            <option value="out_of_stock">Out of Stock</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="supplier" class="form-label">Supplier</label>
+                        <input type="text" name="supplier" id="supplier" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="min_stock_level" class="form-label">Min Stock</label>
+                        <input type="number" name="min_stock_level" id="min_stock_level" class="form-control" min="0" value="10" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="placement" class="form-label">Placement</label>
+                        <input type="text" name="placement" id="placement" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="expiry_date" class="form-label">Expiry Date</label>
+                        <input type="date" name="expiry_date" id="expiry_date" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="date_ordered" class="form-label">Date Ordered</label>
+                        <input type="date" name="date_ordered" id="date_ordered" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="room" class="form-label">Room</label>
+                        <select name="room" id="room" class="form-select" required>
+                            <option value="">Select Room</option>
+                            {% for room in rooms %}
+                            <option value="{{ room.uid }}">{{ room.hotel.hotel_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary form-control">
+                            <i class="fas fa-save me-1"></i>Save Item
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Current Inventory by Category -->
+    <h3 class="mb-4"><i class="fas fa-list me-2"></i>Current Inventory</h3>
+
+    {% for category_name, category_items in inventories_by_category.items %}
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-tag me-2"></i>{{ category_name }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Room</th>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Unit</th>
+                            <th>Status</th>
+                            <th>Supplier</th>
+                            <th>Placement</th>
+                            <th>Expiry Date</th>
+                            <th>Date Ordered</th>
+                            <th>Min Stock</th>
+                            <th>Last Updated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inventory in category_items %}
+                        <tr class="{% if inventory.is_low_stock %}table-warning{% endif %}">
+                            <td>{{ inventory.room.hotel.hotel_name }}</td>
+                            <td>{{ inventory.item_name }}</td>
+                            <td>{{ inventory.get_category_display }}</td>
+                            <td>
+                                <span class="{% if inventory.quantity == 0 %}text-danger fw-bold{% elif inventory.is_low_stock %}text-warning fw-bold{% else %}text-success{% endif %}">
+                                    {{ inventory.quantity }}
+                                </span>
+                            </td>
+                            <td>{{ inventory.get_unit_display }}</td>
+                            <td>
+                                {% if inventory.status == 'available' %}
+                                    <span class="badge bg-success">Available</span>
+                                {% elif inventory.status == 'in_use' %}
+                                    <span class="badge bg-warning">In Use</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ inventory.supplier|default:"-" }}</td>
+                            <td>{{ inventory.placement|default:"-" }}</td>
+                            <td>{{ inventory.expiry_date|date:"M d, Y"|default:"-" }}</td>
+                            <td>{{ inventory.date_ordered|date:"M d, Y"|default:"-" }}</td>
+                            <td>{{ inventory.min_stock_level }}</td>
+                            <td>{{ inventory.last_updated|date:"M d, Y H:i" }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <!-- Stock In Button -->
+                                    <button type="button" class="btn btn-sm btn-outline-success"
+                                            onclick="showStockModal('{{ inventory.uid }}', '{{ inventory.item_name }}', 'in')">
+                                        <i class="fas fa-plus"></i> In
+                                    </button>
+                                    <!-- Stock Out Button -->
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            onclick="showStockModal('{{ inventory.uid }}', '{{ inventory.item_name }}', 'out')">
+                                        <i class="fas fa-minus"></i> Out
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-5">
+        <div class="card border-0">
+            <div class="card-body">
+                <i class="fas fa-box-open fa-4x text-muted mb-4"></i>
+                <h4 class="text-muted">No inventory items found</h4>
+                <p class="text-muted mb-4">Start by adding your first inventory item above.</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Stock In/Out Modal -->
+<div class="modal fade" id="stockModal" tabindex="-1" aria-labelledby="stockModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="stockModalLabel">Update Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="modal_item_name" class="form-label">Item</label>
+                    <input type="text" id="modal_item_name" class="form-control" readonly>
+                </div>
+                <div class="mb-3">
+                    <label for="modal_quantity" class="form-label" id="quantity_label">Quantity</label>
+                    <input type="number" id="modal_quantity" class="form-control" min="1" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="modal_submit_btn" onclick="submitStockUpdate()" data-action="" data-inventory-id="">Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+function showStockModal(inventoryId, itemName, action) {
+    const btn = document.getElementById('modal_submit_btn');
+    btn.setAttribute('data-inventory-id', inventoryId);
+    btn.setAttribute('data-action', action === 'in' ? 'stock_in' : 'stock_out');
+    // Debug log removed
+
+    document.getElementById('modal_item_name').value = itemName;
+
+    const modal = new bootstrap.Modal(document.getElementById('stockModal'));
+    const quantityField = document.getElementById('modal_quantity');
+    const submitBtn = document.getElementById('modal_submit_btn');
+    const quantityLabel = document.getElementById('quantity_label');
+
+    quantityField.value = '';
+
+    if (action === 'in') {
+        quantityLabel.textContent = 'Quantity to Add';
+        submitBtn.innerHTML = '<i class="fas fa-plus me-1"></i>Add Stock';
+        submitBtn.className = 'btn btn-success';
+    } else {
+        quantityLabel.textContent = 'Quantity to Remove';
+        submitBtn.innerHTML = '<i class="fas fa-minus me-1"></i>Remove Stock';
+        submitBtn.className = 'btn btn-danger';
+    }
+
+    modal.show();
+}
+
+function submitStockUpdate() {
+    const submitBtn = document.getElementById('modal_submit_btn');
+    const inventoryId = submitBtn.getAttribute('data-inventory-id');
+    const action = submitBtn.getAttribute('data-action');
+    const quantity = document.getElementById('modal_quantity').value;
+
+    if (!quantity || quantity < 1) {
+        alert('Please enter a valid quantity.');
+        return;
+    }
+
+    // Debug logs removed
+
+    // Get CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    // Prepare form data
+    const formData = new FormData();
+    formData.append('inventory_id', inventoryId);
+    formData.append('action', action);
+    formData.append('quantity', quantity);
+    formData.append('csrfmiddlewaretoken', csrfToken);
+
+    // Submit via AJAX
+    fetch('/manage-inventory/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('stockModal'));
+            modal.hide();
+
+            // Show success message
+            showAlert(data.message, 'success');
+
+            // Reload page to show updated inventory
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            showAlert(data.error || 'An error occurred.', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('An error occurred while updating stock.', 'danger');
+    });
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Update Room Status</h2>
+
+    <form method="post" class="mb-4">
+        {% csrf_token %}
+        <input type="hidden" name="room_uid" id="room_uid" value="">
+        <div class="row">
+            <div class="col-md-3">
+                <label for="hotel" class="form-label">Hotel</label>
+                <select name="hotel" id="hotel" class="form-control" required>
+                    <option value="">Select Hotel</option>
+                    {% for hotel in hotels %}
+                    <option value="{{ hotel.uid }}">{{ hotel.hotel_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="room_number" class="form-label">Room Number</label>
+                <input type="text" name="room_number" id="room_number" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label">Status</label>
+                <select name="status" id="status" class="form-control" required>
+                    <option value="available">Available</option>
+                    <option value="occupied">Occupied</option>
+                    <option value="clean">Clean</option>
+                    <option value="Vacant Dirty">Vacant Dirty</option>
+                    <option value="Out of Order">Out of Order</option>
+                    <option value="cleaning">Cleaning</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="update" class="btn btn-warning flex-fill" id="update-btn" disabled>Update Room</button>
+                    <button type="submit" name="action" value="create" class="btn btn-success flex-fill" id="create-btn">Create status</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <h3>Current Room Statuses</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Room</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for room_status in room_statuses %}
+            <tr>
+                <td>{{ room_status.hotel.hotel_name }}</td>
+                <td>
+                    <span class="badge bg-{% if room_status.status == 'available' or room_status.status == 'clean' %}success{% elif room_status.status == 'occupied' %}danger{% elif room_status.status == 'Vacant Dirty' %}secondary{% elif room_status.status == 'Out of Order' %}warning{% else %}info{% endif %}">
+                        {{ room_status.status|title }}
+                    </span>
+                </td>
+                <td>
+                    <button class="btn btn-warning btn-sm edit-btn me-1"
+                            data-uid="{{ room_status.uid }}"
+                            data-hotel="{{ room_status.hotel.uid }}"
+                            data-room-number="{{ room_status.room_number }}"
+                            data-status="{{ room_status.status }}">Edit</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const editButtons = document.querySelectorAll('.edit-btn');
+    const form = document.querySelector('form');
+    const roomUidInput = document.getElementById('room_uid');
+    const hotelInput = document.getElementById('hotel');
+    const roomNumberInput = document.getElementById('room_number');
+    const statusInput = document.getElementById('status');
+    const updateBtn = document.getElementById('update-btn');
+    const createBtn = document.getElementById('create-btn');
+
+    editButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const uid = this.getAttribute('data-uid');
+            const hotel = this.getAttribute('data-hotel');
+            const roomNumber = this.getAttribute('data-room-number');
+            const status = this.getAttribute('data-status');
+
+            roomUidInput.value = uid;
+            hotelInput.value = hotel;
+            roomNumberInput.value = roomNumber;
+            statusInput.value = status;
+
+            updateBtn.disabled = false;
+            createBtn.disabled = true;
+
+            // Scroll to form
+            form.scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+
+    // Initially disable update button, enable create
+    updateBtn.disabled = true;
+    createBtn.disabled = false;
+});
+</script>
+{% endblock %}

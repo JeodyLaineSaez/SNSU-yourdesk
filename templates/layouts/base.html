@@ -1,0 +1,186 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your Desk: Front Office Operations and Management System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vollkorn:wght@700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: 'Arial', sans-serif;
+      }
+      .navbar {
+        background: linear-gradient(135deg, #006400 0%, #004d00 100%) !important;
+        box-shadow: 0 4px 6px rgba(0,0,0,.1);
+        border-bottom: 2px solid #003300;
+      }
+      .navbar-brand {
+        font-weight: bold;
+        color: white !important;
+      }
+      .nav-link {
+        color: rgba(255,255,255,0.9) !important;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+      }
+      .nav-link:hover {
+        color: #ffffff !important;
+        background-color: rgba(255,255,255,0.1);
+        transform: translateY(-1px);
+      }
+      .dropdown-menu {
+        background: linear-gradient(135deg, #006400 0%, #004d00 100%);
+        border: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,.2);
+        border-radius: 8px;
+        margin-top: 0.5rem;
+      }
+      .dropdown-item {
+        color: rgba(255,255,255,0.9) !important;
+        transition: all 0.3s ease;
+        padding: 0.75rem 1.5rem;
+      }
+      .dropdown-item:hover {
+        background-color: rgba(255,255,255,0.1) !important;
+        color: #ffffff !important;
+        transform: translateX(5px);
+      }
+      .btn-dark {
+        background-color: #004d00 !important;
+        border-color: #004d00 !important;
+      }
+      .btn-dark:hover {
+        background-color: #003300 !important;
+        border-color: #003300 !important;
+      }
+      .btn-primary {
+        background-color: #006400 !important;
+        border-color: #006400 !important;
+      }
+      .btn-primary:hover {
+        background-color: #004d00 !important;
+        border-color: #004d00 !important;
+      }
+      .multicolor {
+        font-size: 1.5rem;
+        font-family: 'Vollkorn', serif;
+        font-weight: 700;
+        color: white !important;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+      }
+      .logo-img {
+        height: 40px;
+        width: auto;
+        margin-left: 10px;
+        filter: brightness(1.1);
+        transition: transform 0.3s ease;
+      }
+      .logo-img:hover {
+        transform: scale(1.05);
+      }
+      .navbar-toggler {
+        border: none;
+        background-color: rgba(255,255,255,0.1);
+      }
+      .navbar-toggler:focus {
+        box-shadow: 0 0 0 0.2rem rgba(255,255,255,0.25);
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark pt-3 pb-3 fixed-top">
+      <!-- Container wrapper -->
+      <div class="container-fluid">
+        <!-- Navbar brand -->
+        <a class="navbar-brand d-flex align-items-center" href="{% url 'index' %}">
+          <img src="{% static 'images/Your Desk Logo.png' %}" alt="Your Desk Logo" class="logo-img">
+          <span class="multicolor me-2"> YOUR DESK</span>
+        </a>
+        <!-- Toggler button for mobile -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <!-- Collapsible navbar content -->
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'index' %}">Home</a>
+            </li>
+            {% if request.user.is_authenticated %}
+            {% endif %}
+            {% if request.user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'reservation' %}">Reservation</a>
+            </li>
+            {% endif %}
+            {% if request.user.is_authenticated %}
+            {% if request.user.userprofile.role == 'staff' or request.user.userprofile.role == 'housekeeper' %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'manage_housekeeping' %}">Housekeeping</a>
+            </li>
+            {% if request.user.userprofile.role == 'staff' %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'reports' %}">Reports</a>
+            </li>
+            {% endif %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" id="manageDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Management
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="manageDropdown">
+                {% if request.user.userprofile.role == 'staff' %}
+                <li><a class="dropdown-item" href="{% url 'manage_maintenance' %}">Maintenance Schedule</a></li>
+                <li><a class="dropdown-item" href="{% url 'manage_inventory' %}">Inventory</a></li>
+                <li><a class="dropdown-item" href="{% url 'manage_hotels' %}">Room Details</a></li>
+                <li><a class="dropdown-item" href="{% url 'update_room_status' %}">Room Occupancy</a></li>
+                <li><a class="dropdown-item" href="{% url 'manage_users' %}">User Information</a></li>
+                {% endif %}
+                {% if request.user.userprofile.role == 'housekeeper' %}
+                <li><a class="dropdown-item" href="{% url 'manage_maintenance' %}">Maintenance Schedule</a></li>
+                <li><a class="dropdown-item" href="{% url 'update_room_status' %}">Room Occupancy</a></li>
+                {% endif %}
+              </ul>
+            </li>
+            {% endif %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                {{ request.user.username }}
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                <li><span class="dropdown-item">{{ request.user.userprofile.role|title }}</span></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{% url 'logout' %}">Logout</a></li>
+              </ul>
+            </li>
+            {% else %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'login' %}">Login</a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-primary ms-2" href="{% url 'register' %}">Sign up</a>
+            </li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div style="padding-top: 80px;">
+      {% block content %}
+      {% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- AI Chat Widget -->
+    {% if request.user.is_authenticated %}
+    {% include 'components/ai_chat_widget.html' %}
+    {% endif %}
+  </body>
+</html>

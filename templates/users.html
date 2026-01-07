@@ -1,0 +1,38 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Manage Users</h2>
+    <p>This is the users management page. Here you can manage user accounts and permissions.</p>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">User List</h5>
+                    <p class="card-text">View and manage all system users.</p>
+                    <a href="#" class="btn btn-primary">View Users</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Add New User</h5>
+                    <p class="card-text">Create new user accounts with appropriate roles.</p>
+                    <a href="#" class="btn btn-primary">Add User</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <h3>User Roles</h3>
+        <ul class="list-group">
+            <li class="list-group-item">Staff - Full access to management features</li>
+            <li class="list-group-item">Housekeeper - Access to maintenance and room status</li>
+            <li class="list-group-item">Guest - Limited access to view rates and make reservations</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

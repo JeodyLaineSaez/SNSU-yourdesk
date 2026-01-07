@@ -1,0 +1,164 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Room Management Reports</h2>
+
+    <!-- Report Generation Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Generate Report</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-3">
+                        <label for="report_type" class="form-label">Report Type</label>
+                        <select class="form-select" id="report_type" name="report_type" required>
+                            <option value="">Select Report Type</option>
+                            <option value="reservations">Reservations</option>
+                            <option value="inventory">Inventory</option>
+                            <option value="revenue">Revenue</option>
+                            <option value="maintenance">Maintenance</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="export_format" class="form-label">Export Format</label>
+                        <select class="form-select" id="export_format" name="export_format">
+                            <option value="display">Display on Page</option>
+                            <option value="excel">Excel</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary w-100">Generate Report</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Display -->
+    {% if show_report and report_data %}
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5>
+                {% if report_type == 'reservations' %}Reservations Report
+                {% elif report_type == 'inventory' %}Inventory Report
+                {% elif report_type == 'revenue' %}Revenue Report
+                {% elif report_type == 'maintenance' %}Maintenance Report
+                {% endif %}
+                ({{ start_date }} to {{ end_date }})
+            </h5>
+            <div>
+                <form method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="report_type" value="{{ report_type }}">
+                    <input type="hidden" name="start_date" value="{{ start_date }}">
+                    <input type="hidden" name="end_date" value="{{ end_date }}">
+                    <input type="hidden" name="export_format" value="excel">
+                    <button type="submit" class="btn btn-success btn-sm">Export Excel</button>
+                </form>
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- Summary Statistics -->
+            {% if summary_stats %}
+            <div class="row mb-4">
+                {% for key, value in summary_stats.items %}
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">{{ key|title }}</h6>
+                            <h4 class="text-primary">
+                                {% if 'rate' in key or 'revenue' in key or 'amount' in key %}
+                                    {% if value|floatformat:0 == value %}
+                                        ₱ {{ value|floatformat:0 }}
+                                    {% else %}
+                                        ₱ {{ value|floatformat:2 }}
+                                    {% endif %}
+                                {% elif 'rate' in key and '%' in key %}
+                                    {{ value|floatformat:1 }}%
+                                {% else %}
+                                    {{ value }}
+                                {% endif %}
+                            </h4>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Data Table -->
+            {% if report_data %}
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered">
+                    <thead class="table-dark">
+                        <tr>
+                            {% for header in report_data.0 %}
+                            <th>{{ header|title }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report_data %}
+                        <tr>
+                            {% for key, value in row.items %}
+                            <td>
+                                {% if key == 'total_amount' or key == 'rate' or key == 'total_revenue' %}
+                                    {% if value %}
+                                        ₱ {{ value }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                {% elif key == 'check_in' or key == 'check_out' or key == 'scheduled_date' %}
+                                    {{ value|date:"M d, Y" }}
+                                {% else %}
+                                    {{ value }}
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                No data found for the selected date range.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %} 
+
+    <!-- Available Reports Table (when no report is displayed) -->
+    {% if not show_report %}
+    
+    {% endif %}
+</div>
+
+<script>
+function selectReport(reportType) {
+    document.getElementById('report_type').value = reportType;
+    // Set default date range (last 30 days)
+    const today = new Date();
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(today.getDate() - 30);
+
+    document.getElementById('start_date').value = thirtyDaysAgo.toISOString().split('T')[0];
+    document.getElementById('end_date').value = today.toISOString().split('T')[0];
+    document.getElementById('export_format').value = 'display';
+}
+</script>
+{% endblock %}

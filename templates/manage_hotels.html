@@ -1,0 +1,143 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Manage Rooms</h2>
+
+    <form method="post" enctype="multipart/form-data" class="mb-4">
+        {% csrf_token %}
+        <input type="hidden" name="hotel_uid" id="hotel_uid" value="">
+        <div class="row">
+            <div class="col-md-3">
+                <label for="hotel_name" class="form-label">Room Name</label>
+                <input type="text" name="hotel_name" id="hotel_name" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label for="hotel_price" class="form-label">Price per Night</label>
+                <input type="number" name="hotel_price" id="hotel_price" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label for="room_count" class="form-label">Room Count</label>
+                <input type="number" name="room_count" id="room_count" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label for="place" class="form-label">Place</label>
+                <input type="text" name="place" id="place" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary form-control" id="submit-btn">Add Room</button>
+            </div>
+        </div>
+        <div class="row mt-2">
+            <div class="col-md-12">
+                <label for="description" class="form-label">Description</label>
+                <textarea name="description" id="description" class="form-control" rows="3" required></textarea>
+            </div>
+        </div>
+        <div class="row mt-2">
+            <div class="col-md-6">
+                <label for="hotel_image" class="form-label">Hotel Image</label>
+                <input type="file" name="hotel_image" id="hotel_image" class="form-control" accept="image/*">
+                <small class="form-text text-muted">Upload a new image to replace the current one (optional)</small>
+            </div>
+            <div class="col-md-6" id="current_image_container" style="display: none;">
+                <label class="form-label">Current Image</label>
+                <div>
+                    <img id="current_image" src="" alt="Current hotel image" style="max-width: 200px; max-height: 150px;" class="img-thumbnail">
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <h3>Current Rooms</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Room Name</th>
+                <th>Price per Night</th>
+                <th>Room Count</th>
+                <th>Place</th>
+                <th>Description</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for hotel_data in hotels_with_images %}
+            {% with hotel=hotel_data.hotel %}
+            <tr>
+                <td>{{ hotel.hotel_name }}</td>
+                <td>₱{{ hotel.hotel_price }}</td>
+                <td>{{ hotel.room_count }}</td>
+                <td>{{ hotel.place }}</td>
+                <td>{{ hotel.description|truncatechars:50 }}</td>
+                <td>
+                    <button class="btn btn-sm btn-warning edit-btn"
+                            data-uid="{{ hotel.uid }}"
+                            data-name="{{ hotel.hotel_name }}"
+                            data-price="{{ hotel.hotel_price }}"
+                            data-count="{{ hotel.room_count }}"
+                            data-place="{{ hotel.place }}"
+                            data-description="{{ hotel.description }}"
+                            data-image="{{ hotel_data.image_url }}">Edit</button>
+                </td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const editButtons = document.querySelectorAll('.edit-btn');
+    const form = document.querySelector('form');
+    const hotelUidInput = document.getElementById('hotel_uid');
+    const hotelNameInput = document.getElementById('hotel_name');
+    const hotelPriceInput = document.getElementById('hotel_price');
+    const roomCountInput = document.getElementById('room_count');
+    const placeInput = document.getElementById('place');
+    const descriptionInput = document.getElementById('description');
+    const submitBtn = document.getElementById('submit-btn');
+
+    editButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const uid = this.getAttribute('data-uid');
+            const name = this.getAttribute('data-name');
+            const price = this.getAttribute('data-price');
+            const count = this.getAttribute('data-count');
+            const place = this.getAttribute('data-place');
+            const description = this.getAttribute('data-description');
+            const imageUrl = this.getAttribute('data-image');
+
+            hotelUidInput.value = uid;
+            hotelNameInput.value = name;
+            hotelPriceInput.value = price;
+            roomCountInput.value = count;
+            placeInput.value = place;
+            descriptionInput.value = description;
+            submitBtn.textContent = 'Update Room';
+
+            // Handle current image display
+            const currentImageContainer = document.getElementById('current_image_container');
+            const currentImage = document.getElementById('current_image');
+            if (imageUrl) {
+                currentImage.src = imageUrl;
+                currentImageContainer.style.display = 'block';
+            } else {
+                currentImageContainer.style.display = 'none';
+            }
+
+            // Scroll to form
+            form.scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+
+    // Reset form when adding new hotel
+    form.addEventListener('reset', function() {
+        hotelUidInput.value = '';
+        submitBtn.textContent = 'Add Hotel';
+    });
+});
+</script>
+{% endblock %}

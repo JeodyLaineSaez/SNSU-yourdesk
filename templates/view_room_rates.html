@@ -1,0 +1,40 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Room Rates & Availability</h2>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Hotel</th>
+                <th>Room Type</th>
+                <th>Rate (₱)</th>
+                <th>Available Rooms</th>
+                <th>Occupied Rooms</th>
+                <th>Total Rooms</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for room_data in room_rates_with_counts %}
+            {% with room_rate=room_data.rate %}
+            <tr>
+                <td>{{ room_rate.hotel.hotel_name }}</td>
+                <td>{{ room_rate.room_type|title }}</td>
+                <td>{{ room_rate.rate }}</td>
+                <td>
+                    <span class="badge bg-success">{{ room_data.available }}</span>
+                </td>
+                <td>
+                    <span class="badge bg-warning">{{ room_data.occupied }}</span>
+                </td>
+                <td>
+                    <span class="badge bg-info">{{ room_data.total }}</span>
+                </td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

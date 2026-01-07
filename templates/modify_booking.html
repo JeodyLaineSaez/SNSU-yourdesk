@@ -1,0 +1,179 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Modify Booking
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Hotel Info -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <img src="/media/{{ hotel.hotel_images.first.images|default:'hotels/wp6836459.webp' }}"
+                                 class="img-fluid rounded" alt="Hotel Image">
+                        </div>
+                        <div class="col-md-8">
+                            <h5 class="text-primary">{{ hotel.hotel_name }}</h5>
+                            <p class="text-muted mb-1">{{ hotel.place }}</p>
+                            <p class="mb-0"><strong>Current Booking ID:</strong> #{{ booking.uid|slice:":8" }}</p>
+                        </div>
+                    </div>
+
+                    <form method="post" id="modifyForm">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="start_date" class="form-label">Check-in Date *</label>
+                                <input type="date" class="form-control" id="start_date" name="start_date"
+                                       value="{{ booking.start_date|date:'Y-m-d' }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="end_date" class="form-label">Check-out Date *</label>
+                                <input type="date" class="form-control" id="end_date" name="end_date"
+                                       value="{{ booking.end_date|date:'Y-m-d' }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="room_type" class="form-label">Room Type</label>
+                                <select class="form-select" id="room_type" name="room_type">
+                                    <option value="Standard" {% if booking.room_type == 'Standard' %}selected{% endif %}>Standard</option>
+                                    <option value="AC" {% if booking.room_type == 'AC' %}selected{% endif %}>AC (+₹500/night)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="adults_count" class="form-label">Adults</label>
+                                <input type="number" class="form-control" id="adults_count" name="adults_count"
+                                       value="{{ booking.adults_count }}" min="1" max="10">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="children_count" class="form-label">Children</label>
+                                <input type="number" class="form-control" id="children_count" name="children_count"
+                                       value="{{ booking.children_count }}" min="0" max="10">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="babies_count" class="form-label">Babies</label>
+                                <input type="number" class="form-control" id="babies_count" name="babies_count"
+                                       value="{{ booking.babies_count }}" min="0" max="10">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ booking.email }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="phone_number" class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" id="phone_number" name="phone_number"
+                                       value="{{ booking.phone_number }}" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="city" class="form-label">City *</label>
+                                <input type="text" class="form-control" id="city" name="city"
+                                       value="{{ booking.city }}" required>
+                            </div>
+                            <div class="col-12">
+                                <label for="special_requests" class="form-label">Special Requests</label>
+                                <textarea class="form-control" id="special_requests" name="special_requests"
+                                          rows="3" placeholder="Any special requests or notes...">{{ booking.special_requests }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Price Calculation -->
+                        <div class="mt-4 p-3 bg-light rounded" id="price-calculator" data-base-price="{{ hotel.hotel_price }}">
+                            <h6 class="mb-2">Price Calculation</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>Base Price:</strong> ₱<span id="base_price">{{ hotel.hotel_price }}</span>/night</p>
+                                    <p class="mb-1"><strong>Room Type Surcharge:</strong> ₱<span id="surcharge">0</span>/night</p>
+                                </div>
+                                <div class="col-md-6 text-end">
+                                    <p class="mb-1"><strong>Nights:</strong> <span id="nights_count">0</span></p>
+                                    <p class="mb-0"><strong>Total Amount:</strong> ₱<span id="total_price" class="text-success h5">0</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'reservation' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Reservations
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Update Booking
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    const roomTypeSelect = document.getElementById('room_type');
+    const priceCalculator = document.getElementById('price-calculator');
+    const basePrice = parseInt(priceCalculator.dataset.basePrice) || 0;
+
+    // Set minimum dates
+    const today = new Date().toISOString().split('T')[0];
+    startDateInput.min = today;
+    endDateInput.min = today;
+
+    function calculatePrice() {
+        const startDate = new Date(startDateInput.value);
+        const endDate = new Date(endDateInput.value);
+        const roomType = roomTypeSelect.value;
+
+        if (startDate && endDate && startDate < endDate) {
+            const nights = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+            const surcharge = roomType === 'AC' ? 500 : 0;
+            const total = (basePrice + surcharge) * nights;
+
+            document.getElementById('nights_count').textContent = nights;
+            document.getElementById('surcharge').textContent = surcharge;
+            document.getElementById('total_price').textContent = total.toLocaleString();
+        }
+    }
+
+    // Calculate initial price
+    calculatePrice();
+
+    // Add event listeners
+    startDateInput.addEventListener('change', calculatePrice);
+    endDateInput.addEventListener('change', calculatePrice);
+    roomTypeSelect.addEventListener('change', calculatePrice);
+
+    // Update end date min when start date changes
+    startDateInput.addEventListener('change', function() {
+        endDateInput.min = this.value;
+        if (endDateInput.value && endDateInput.value <= this.value) {
+            const nextDay = new Date(this.value);
+            nextDay.setDate(nextDay.getDate() + 1);
+            endDateInput.value = nextDay.toISOString().split('T')[0];
+        }
+        calculatePrice();
+    });
+});
+</script>
+
+<style>
+.card {
+    border: none;
+    border-radius: 10px;
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+</style>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Manage Room Rates</h2>
+
+    <form method="post" class="mb-4">
+        {% csrf_token %}
+        <div class="row">
+            <div class="col-md-3">
+                <label for="hotel" class="form-label">Hotel</label>
+                <select name="hotel" id="hotel" class="form-control" required>
+                    <option value="">Select Hotel</option>
+                    {% for hotel in hotels %}
+                    <option value="{{ hotel.uid }}">{{ hotel.hotel_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="room_type" class="form-label">Room Type</label>
+                <select name="room_type" id="room_type" class="form-control" required>
+                    <option value="standard">Standard</option>
+                    <option value="ac">AC</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="rate" class="form-label">Rate (₱)</label>
+                <input type="number" name="rate" id="rate" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary form-control">Update Rate</button>
+            </div>
+        </div>
+    </form>
+
+    <h3>Current Room Rates & Availability</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Hotel</th>
+                <th>Room Type</th>
+                <th>Rate (₱)</th>
+                <th>Available Rooms</th>
+                <th>Occupied Rooms</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for room_rate in room_rates_with_counts %}
+            <tr>
+                <td>{{ room_rate.rate.hotel.hotel_name }}</td>
+                <td>{{ room_rate.rate.room_type|title }}</td>
+                <td>{{ room_rate.rate.rate }}</td>
+                <td>
+                    <span class="badge bg-success">{{ room_rate.available }}</span>
+                </td>
+                <td>
+                    <span class="badge bg-warning">{{ room_rate.occupied }}</span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

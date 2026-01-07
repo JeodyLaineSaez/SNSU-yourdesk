@@ -1,0 +1,1359 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<!-- Messages Display -->
+{% if messages %}
+<div class="container mt-3">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="container mt-5">
+    <!-- User Bookings Calendar Section -->
+    {% if user.userprofile.role != 'staff' %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header text-white" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>My Bookings Calendar</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">View all your bookings in a calendar format. You can have up to 5 active bookings on different dates.</p>
+                    <!-- Calendar Container -->
+                    <div id="userBookingsCalendar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Staff Calendar Section -->
+    {% if user.userprofile.role == 'staff' %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header text-white" style="background: linear-gradient(135deg, #006400 0%, #004d00 100%);">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Room Availability Calendar</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Room Filter Controls -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label for="hotelFilter" class="form-label">Select Room</label>
+                            <select id="hotelFilter" class="form-select">
+                                <option value="">All Rooms</option>
+                                {% for hotel in hotels %}
+                                <option value="{{ hotel.uid }}">{{ hotel.hotel_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="roomTypeFilter" class="form-label">Room Type</label>
+                            <select id="roomTypeFilter" class="form-select">
+                                <option value="">All Types</option>
+                                <option value="standard">Standard</option>
+                                <option value="ac">AC</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="statusFilterCal" class="form-label">Room Status</label>
+                            <select id="statusFilterCal" class="form-select">
+                                <option value="">All Statuses</option>
+                                <option value="available">Available</option>
+                                <option value="occupied">Occupied</option>
+                                <option value="maintenance">Maintenance</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" id="applyFilters" class="btn btn-primary form-control">
+                                <i class="fas fa-filter me-1"></i>Apply Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Container -->
+                    <div id="calendar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <!-- Booking Confirmation Alert -->
+    {% if latest_booking %}
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-check-circle fa-2x me-3 text-success"></i>
+            <div>
+                <h5 class="alert-heading mb-1">Booking Confirmed!</h5>
+                <p class="mb-0">Your reservation at <strong>{{ latest_booking.hotel.hotel_name }}</strong> has been successfully created.</p>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Booking Summary Card -->
+    <div class="card mb-4 border-success">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>Booking Summary</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <img src="/media/{{ latest_booking.hotel.hotel_images.first.images|default:'hotels/wp6836459.webp' }}"
+                         class="img-fluid rounded mb-3" alt="Hotel Image" style="max-height: 200px;">
+                </div>
+                <div class="col-md-8">
+                    <h4 class="text-primary">{{ latest_booking.hotel.hotel_name }}</h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Booking ID:</strong> #{{ latest_booking.uid|stringformat:"06d" }}</p>
+                            <p><strong>Room Type:</strong> {{ latest_booking.room_type|title|default:"Standard" }}</p>
+                            <p><strong>Check-in:</strong> {{ latest_booking.start_date|date:"l, F d, Y" }}</p>
+                            <p><strong>Check-out:</strong> {{ latest_booking.end_date|date:"l, F d, Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Guests:</strong> {{ latest_booking.adults_count }} Adults
+                                {% if latest_booking.children_count %}, {{ latest_booking.children_count }} Children{% endif %}
+                                {% if latest_booking.babies_count %}, {{ latest_booking.babies_count }} Babies{% endif %}</p>
+                            <p><strong>Phone:</strong> {{ latest_booking.phone_number }}</p>
+                            <p><strong>Email:</strong> {{ latest_booking.email }}</p>
+                            <p><strong>City:</strong> {{ latest_booking.city }}</p>
+                            {% if latest_booking.special_requests %}
+                            <p><strong>Special Requests:</strong> {{ latest_booking.special_requests }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="text-success mb-0"><strong>Total Amount: ₱{{ latest_booking.total_price }}</strong></h5>
+                            <small class="text-muted">Status: {{ latest_booking.status|title }}</small>
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-outline-primary btn-sm me-2" onclick="printReservation('{{ latest_booking.uid }}')">
+                                <i class="fas fa-print me-1"></i>Print
+                            </button>
+                            {% if user.userprofile.role == 'staff' and latest_booking.status == "confirmed" %}
+                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="cancelBooking('{{ latest_booking.uid }}')">
+                                <i class="fas fa-times me-1"></i>Cancel
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <h2 class="mb-4">
+        <i class="fas fa-calendar-check me-2"></i>
+        Your Reservations
+    </h2>
+    
+    <!-- Search and Filter Bar -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="searchReservations" class="form-label">Search Rooms</label>
+                    <input type="text" id="searchReservations" class="form-control" placeholder="Search by room name...">
+                </div>
+                <div class="col-md-3">
+                    <label for="statusFilter" class="form-label">Filter by Status</label>
+                    <select id="statusFilter" class="form-control">
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="checked_in">Checked In</option>
+                        <option value="in_house">In House</option>
+                        <option value="checked_out">Checked Out</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="no_show">No Show</option>
+                        <option value="overstay">Overstay</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="dateFilter" class="form-label">Filter by Check-in Date</label>
+                    <input type="date" id="dateFilter" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="button" id="clearFilters" class="btn btn-outline-secondary form-control">
+                        <i class="fas fa-times"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reservations Cards -->
+    <div id="reservationsContainer">
+        {% for booking in page_obj %}
+        <div class="reservation-card card mb-4 shadow-sm" 
+             data-checkin="{{ booking.start_date|date:'Y-m-d' }}"
+             data-status="{{ booking.status|default:'confirmed' }}">
+            
+            <!-- Card Header -->
+            <div class="card-header bg-light border-0">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-1">
+                            <i class="fas fa-hotel me-2 text-primary"></i>
+                            {{ booking.hotel.hotel_name }}
+                        </h5>
+                        <small class="text-muted">
+                            <i class="fas fa-hashtag me-1"></i>
+                            Booking ID: #{{ booking.uid|slice:":8" }}
+                            {% if booking.created_at %}
+                            | <i class="fas fa-calendar me-1"></i>
+                            Booked on: {{ booking.created_at|date:"M d, Y" }}
+                            {% endif %}
+                        </small>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        {% if booking.status == "pending" %}
+                            <span class="badge bg-warning fs-6">
+                                <i class="fas fa-clock me-1"></i>Pending
+                            </span>
+                        {% elif booking.status == "confirmed" %}
+                            <span class="badge bg-success fs-6">
+                                <i class="fas fa-check-circle me-1"></i>Confirmed
+                            </span>
+                        {% elif booking.status == "checked_in" %}
+                            <span class="badge bg-primary fs-6">
+                                <i class="fas fa-sign-in-alt me-1"></i>Checked In
+                            </span>
+                        {% elif booking.status == "in_house" %}
+                            <span class="badge bg-info fs-6">
+                                <i class="fas fa-bed me-1"></i>In House
+                            </span>
+                        {% elif booking.status == "checked_out" %}
+                            <span class="badge bg-secondary fs-6">
+                                <i class="fas fa-sign-out-alt me-1"></i>Checked Out
+                            </span>
+                        {% elif booking.status == "completed" %}
+                            <span class="badge bg-success fs-6">
+                                <i class="fas fa-check-double me-1"></i>Completed
+                            </span>
+                        {% elif booking.status == "cancelled" %}
+                            <span class="badge bg-danger fs-6">
+                                <i class="fas fa-times-circle me-1"></i>Cancelled
+                            </span>
+                        {% elif booking.status == "no_show" %}
+                            <span class="badge bg-dark fs-6">
+                                <i class="fas fa-user-times me-1"></i>No Show
+                            </span>
+                        {% elif booking.status == "overstay" %}
+                            <span class="badge bg-danger fs-6">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Overstay
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary fs-6">{{ booking.status|title }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Desktop Layout -->
+                <div class="d-none d-md-block">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <img src="/media/{{ booking.hotel.hotel_images.first.images|default:'hotels/wp6836459.webp' }}"
+                                 class="img-fluid rounded" alt="Hotel Image"
+                                 style="max-height: 150px; object-fit: cover;">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <strong class="text-primary">Check-in:</strong><br>
+                                    <i class="fas fa-sign-in-alt me-1"></i>
+                                    {{ booking.start_date|date:"l, F d, Y" }}
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <strong class="text-primary">Check-out:</strong><br>
+                                    <i class="fas fa-sign-out-alt me-1"></i>
+                                    {{ booking.end_date|date:"l, F d, Y" }}
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <strong class="text-primary">Room Type:</strong><br>
+                                    <i class="fas fa-bed me-1"></i>
+                                    {{ booking.room_type|title|default:"Standard" }}
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <strong class="text-primary">Guests:</strong><br>
+                                    <i class="fas fa-users me-1"></i>
+                                    {{ booking.adults_count|default:1 }} Adults
+                                    {% if booking.children_count|default:0 > 0 %}, {{ booking.children_count }} Children{% endif %}
+                                    {% if booking.babies_count|default:0 > 0 %}, {{ booking.babies_count }} Babies{% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong class="text-primary">Phone:</strong><br>
+                                    <i class="fas fa-phone me-1"></i>
+                                    {{ booking.phone_number|default:"Not provided" }}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong class="text-primary">Email:</strong><br>
+                                    <i class="fas fa-envelope me-1"></i>
+                                    {{ booking.email|default:"Not provided" }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 text-end">
+                            <div class="mb-3">
+                                <strong class="text-primary">Total Price:</strong><br>
+                                <span class="text-success h4">₱{{ booking.total_price|default:"0" }}</span>
+                            </div>
+                            {% if booking.created_at %}
+                            <div class="mb-3">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Duration: {{ booking.start_date|timesince:booking.end_date }} days
+                                </small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Layout -->
+                <div class="d-block d-md-none">
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <img src="/media/{{ booking.hotel.hotel_images.first.images|default:'hotels/wp6836459.webp' }}"
+                                 class="img-fluid rounded" alt="Hotel Image">
+                        </div>
+                        <div class="col-12">
+                            <div class="row">
+                                <div class="col-6 mb-2">
+                                    <strong class="text-primary">Check-in:</strong><br>
+                                    <small>{{ booking.start_date|date:"M d, Y" }}</small>
+                                </div>
+                                <div class="col-6 mb-2">
+                                    <strong class="text-primary">Check-out:</strong><br>
+                                    <small>{{ booking.end_date|date:"M d, Y" }}</small>
+                                </div>
+                                <div class="col-6 mb-2">
+                                    <strong class="text-primary">Room:</strong><br>
+                                    <small>{{ booking.room_type|title|default:"Standard" }}</small>
+                                </div>
+                                <div class="col-6 mb-2">
+                                    <strong class="text-primary">Guests:</strong><br>
+                                    <small>{{ booking.adults_count|default:1 }} Adults</small>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-center">
+                                <strong class="text-primary">Total Price:</strong><br>
+                                <span class="text-success h5">₱{{ booking.total_price|default:"0" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-primary btn-sm"
+                                    onclick="viewReservationDetails('{{ booking.uid }}')">
+                                <i class="fas fa-eye me-1"></i>View Details
+                            </button>
+
+                            {% if user.userprofile.role == 'staff' and booking.status == "pending" %}
+                            <form method="post" action="{% url 'confirm_booking' booking.uid %}?page={{ page_obj.number }}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-success btn-sm"
+                                        onclick="return confirm('Are you sure you want to confirm this booking?')">
+                                    <i class="fas fa-check me-1"></i>Confirm
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'staff' and booking.status == "pending" %}
+                            <button type="button" class="btn btn-outline-warning btn-sm"
+                                    onclick="modifyReservation('{{ booking.uid }}')">
+                                <i class="fas fa-edit me-1"></i>Modify
+                            </button>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'staff' and booking.status == "confirmed" %}
+                            <form method="post" action="{% url 'check_in_booking' booking.uid %}?page={{ page_obj.number }}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary btn-sm"
+                                        onclick="return confirm('Are you sure you want to check in this guest?')">
+                                    <i class="fas fa-sign-in-alt me-1"></i>Check In
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'staff' and booking.status in "checked_in,in_house" %}
+                            <form method="post" action="{% url 'check_out_booking' booking.uid %}?page={{ page_obj.number }}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        onclick="return confirm('Are you sure you want to check out this guest?')">
+                                    <i class="fas fa-sign-out-alt me-1"></i>Check Out
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'staff' and booking.status == "checked_out" %}
+                            <form method="post" action="{% url 'complete_booking' booking.uid %}?page={{ page_obj.number }}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success btn-sm"
+                                        onclick="return confirm('Are you sure you want to complete this booking?')">
+                                    <i class="fas fa-check-double me-1"></i>Complete
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'staff' and booking.status == "confirmed" %}
+                            <form method="post" action="{% url 'mark_no_show' booking.uid %}?page={{ page_obj.number }}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-dark btn-sm"
+                                        onclick="return confirm('Are you sure you want to mark this as no-show?')">
+                                    <i class="fas fa-user-times me-1"></i>No Show
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'staff' and booking.status in "checked_in,in_house,checked_out" %}
+                            <form method="post" action="{% url 'mark_overstay' booking.uid %}?page={{ page_obj.number }}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-warning btn-sm"
+                                        onclick="return confirm('Are you sure you want to mark this as overstay?')">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Overstay
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'staff' and booking.status in "pending,confirmed" %}
+                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#cancelModal"
+                                    onclick="setCancelBookingId('{{ booking.uid }}')">
+                                <i class="fas fa-times me-1"></i>Cancel
+                            </button>
+                            {% endif %}
+
+                            <button type="button" class="btn btn-outline-info btn-sm"
+                                    onclick="printReservation('{{ booking.uid }}')">
+                                {% if booking.status == "completed" %}
+                                    <i class="fas fa-receipt me-1"></i>Print Receipt
+                                {% else %}
+                                    <i class="fas fa-print me-1"></i>Print
+                                {% endif %}
+                            </button>
+
+                            {% if booking.status == "completed" %}
+                            <button type="button" class="btn btn-outline-success btn-sm"
+                                    onclick="addReview('{{ booking.uid }}')">
+                                <i class="fas fa-star me-1"></i>Review
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% empty %}
+        <!-- Empty State -->
+        <div class="text-center py-5">
+            <div class="card border-0">
+                <div class="card-body">
+                    <i class="fas fa-calendar-times fa-4x text-muted mb-4"></i>
+                    <h4 class="text-muted">No reservations found</h4>
+                    <p class="text-muted mb-4">You haven't made any reservations yet.</p>
+                    <a href="{% url 'index' %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-search me-2"></i>Browse Rooms
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Reservations pagination" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1">Previous</a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1">Next</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<!-- Cancellation Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="cancelModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Cancel Reservation
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="cancelForm" method="post" action="{% url 'cancel_booking' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel this reservation?</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> Cancellation policies may apply. Please contact us for more information.
+                    </div>
+                    <input type="hidden" id="cancelBookingId" name="booking_id">
+                    <input type="hidden" id="cancelPage" name="page" value="{{ page_obj.number }}">
+                    <div class="mb-3">
+                        <label for="cancellationReason" class="form-label">
+                            Reason for cancellation (optional):
+                        </label>
+                        <textarea class="form-control" id="cancellationReason" name="reason" rows="3"
+                                  placeholder="Please tell us why you're cancelling..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <p class="text-muted">
+                            <i class="fas fa-phone me-2"></i>
+                            For assistance, contact us at: <strong>91343658214</strong>
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Keep Reservation
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>Confirm Cancellation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- FullCalendar CSS -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+
+<!-- Set user role for JavaScript -->
+<script>
+    const userRole = '{{ user.userprofile.role }}';
+</script>
+
+<!-- JavaScript for Interactive Features -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize calendars based on user role
+    if (userRole === 'staff') {
+        initializeCalendar();
+    } else {
+        initializeUserBookingsCalendar();
+    }
+
+    // Search and filter functionality
+    const searchInput = document.getElementById('searchReservations');
+    const statusFilter = document.getElementById('statusFilter');
+    const dateFilter = document.getElementById('dateFilter');
+    const clearButton = document.getElementById('clearFilters');
+    const cards = document.querySelectorAll('.reservation-card');
+
+    function filterReservations() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const statusValue = statusFilter.value.toLowerCase();
+        const dateValue = dateFilter.value;
+
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const hotelName = card.querySelector('.card-header h5').textContent.toLowerCase();
+            const statusBadge = card.querySelector('.badge');
+            const status = statusBadge ? statusBadge.textContent.toLowerCase() : '';
+            const checkIn = card.getAttribute('data-checkin') || '';
+
+            let showCard = true;
+
+            // Search filter
+            if (searchTerm && !hotelName.includes(searchTerm)) {
+                showCard = false;
+            }
+
+            // Status filter
+            if (statusValue && !status.includes(statusValue)) {
+                showCard = false;
+            }
+
+            // Date filter
+            if (dateValue && checkIn !== dateValue) {
+                showCard = false;
+            }
+
+            card.style.display = showCard ? 'block' : 'none';
+            
+            if (showCard) {
+                visibleCount++;
+            }
+        });
+
+        // Show/hide empty state
+        const container = document.getElementById('reservationsContainer');
+        if (visibleCount === 0) {
+            // Could add a "no results" message here
+            console.log('No reservations match your filters');
+        }
+    }
+
+    function clearFilters() {
+        searchInput.value = '';
+        statusFilter.value = '';
+        dateFilter.value = '';
+        filterReservations();
+    }
+
+    // Event listeners
+    searchInput.addEventListener('input', filterReservations);
+    statusFilter.addEventListener('change', filterReservations);
+    dateFilter.addEventListener('change', filterReservations);
+    clearButton.addEventListener('click', clearFilters);
+
+    // Set min date for date filter
+    dateFilter.setAttribute('min', new Date().toISOString().split('T')[0]);
+});
+
+// Calendar initialization function for staff
+function initializeCalendar() {
+    console.log('DEBUG: Initializing calendar for staff user');
+    const calendarEl = document.getElementById('calendar');
+    const hotelFilter = document.getElementById('hotelFilter');
+    const roomTypeFilter = document.getElementById('roomTypeFilter');
+    const statusFilterCal = document.getElementById('statusFilterCal');
+    const applyFiltersBtn = document.getElementById('applyFilters');
+
+    console.log('DEBUG: Calendar element found:', calendarEl);
+    console.log('DEBUG: Filter elements found:', {hotelFilter, roomTypeFilter, statusFilterCal, applyFiltersBtn});
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        height: 600,
+        events: function(fetchInfo, successCallback, failureCallback) {
+            console.log('DEBUG: Calendar events function called with fetchInfo:', fetchInfo);
+            // Fetch room availability data
+            fetchRoomAvailability(fetchInfo.start, fetchInfo.end, successCallback, failureCallback);
+        },
+        eventClick: function(info) {
+            // Handle room reservation or details view
+            handleRoomClick(info);
+        },
+        dayCellDidMount: function(info) {
+            // Add custom styling for days
+            if (info.date < new Date()) {
+                info.el.style.backgroundColor = '#f8f9fa';
+            }
+        }
+    });
+
+    calendar.render();
+
+    // Apply filters
+    applyFiltersBtn.addEventListener('click', function() {
+        const hotelId = document.getElementById('hotelFilter').value;
+        const roomType = document.getElementById('roomTypeFilter').value;
+        const status = document.getElementById('statusFilterCal').value;
+        console.log('DEBUG: Applying filters - hotelId:', hotelId, 'roomType:', roomType, 'status:', status);
+        calendar.refetchEvents();
+    });
+
+    // Store calendar instance for later use
+    window.calendarInstance = calendar;
+}
+
+function fetchRoomAvailability(startDate, endDate, successCallback, failureCallback) {
+    console.log('DEBUG: fetchRoomAvailability called with dates:', startDate, endDate);
+    const hotelId = document.getElementById('hotelFilter').value;
+    const roomType = document.getElementById('roomTypeFilter').value;
+    const status = document.getElementById('statusFilterCal').value;
+
+    console.log('DEBUG: Filter values - hotelId:', hotelId, 'roomType:', roomType, 'status:', status);
+
+    // Build query parameters, excluding empty values
+    let params = new URLSearchParams();
+    params.append('start', startDate.toISOString().split('T')[0]);
+    params.append('end', endDate.toISOString().split('T')[0]);
+
+    if (hotelId) params.append('hotel', hotelId);
+    if (roomType) params.append('room_type', roomType);
+    if (status) params.append('status', status);
+
+    const apiUrl = `/api/room-availability/?${params.toString()}`;
+    console.log('DEBUG: Fetching from URL:', apiUrl);
+
+    fetch(apiUrl)
+        .then(response => {
+            console.log('DEBUG: API response status:', response.status);
+            if (!response.ok) {
+                if (response.status === 403) {
+                    console.log('DEBUG: Access denied - 403 response');
+                    // Staff access required - show info message
+                    const calendarEl = document.getElementById('calendar');
+                    if (calendarEl) {
+                        const infoDiv = document.createElement('div');
+                        infoDiv.className = 'alert alert-info mt-3';
+                        infoDiv.innerHTML = '<i class="fas fa-info-circle"></i> Room availability calendar is available for staff users. Please log in with staff credentials to view room details.';
+                        calendarEl.parentNode.appendChild(infoDiv);
+                    }
+                }
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('DEBUG: API response data:', data);
+            // Handle both array and object responses
+            const roomsData = Array.isArray(data.rooms) ? data.rooms : (Array.isArray(data) ? data : []);
+            console.log('DEBUG: Processed roomsData length:', roomsData.length);
+            console.log('DEBUG: Rooms statuses:', roomsData.map(r => r.status));
+
+            const events = [];
+
+            // Process room availability data
+            roomsData.forEach(room => {
+                console.log('DEBUG: Processing room:', room);
+                const eventColor = getRoomStatusColor(room.status);
+                console.log('DEBUG: Event color for status', room.status, ':', eventColor);
+
+                // Create events for occupied dates - show ALL bookings for staff
+                if (room.bookings && room.bookings.length > 0) {
+                    console.log('DEBUG: Room has', room.bookings.length, 'bookings');
+                    room.bookings.forEach(booking => {
+                        console.log('DEBUG: Adding booking event:', booking);
+                        const bookingColor = getBookingStatusColor(booking.status);
+                        events.push({
+                            id: `booking-${booking.uid}`,
+                            title: `${room.hotel_name} - ${booking.guest_name || 'Booked'} (${booking.status})`,
+                            start: booking.start_date,
+                            end: booking.end_date,
+                            color: bookingColor,
+                            extendedProps: {
+                                roomId: room.uid,
+                                bookingId: booking.id,
+                                status: booking.status,
+                                roomNumber: room.room_number,
+                                hotelName: room.hotel_name,
+                                guestName: booking.guest_name,
+                                phone: booking.phone,
+                                email: booking.email
+                            }
+                        });
+                    });
+                } else if (room.status === 'available') {
+                    console.log('DEBUG: Room is available, adding background event');
+                    // Show available rooms as background events
+                    events.push({
+                        id: `available-${room.id}`,
+                        title: `${room.hotel_name} - Available`,
+                        start: startDate.toISOString().split('T')[0],
+                        end: endDate.toISOString().split('T')[0],
+                        display: 'background',
+                        color: '#d4edda',
+                        extendedProps: {
+                            roomId: room.id,
+                            status: 'available',
+                            roomNumber: room.room_number,
+                            hotelName: room.hotel_name
+                        }
+                    });
+                } else {
+                    console.log('DEBUG: Room status is', room.status, '- not adding event');
+                }
+            });
+
+            console.log('DEBUG: Total events created:', events.length);
+            successCallback(events);
+        })
+        .catch(error => {
+            console.error('Error fetching room availability:', error);
+            // Show user-friendly error message
+            const calendarEl = document.getElementById('calendar');
+            if (calendarEl && error.message.includes('403')) {
+                // Permission error - already handled above
+                return;
+            }
+            if (calendarEl) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'alert alert-warning mt-3';
+                errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Room availability data could not be loaded. Please try refreshing the page.';
+                calendarEl.parentNode.appendChild(errorDiv);
+            }
+            failureCallback(error);
+        });
+}
+
+function getRoomStatusColor(status) {
+    const colors = {
+        'available': '#28a745',
+        'occupied': '#dc3545',
+        'clean': '#17a2b8',
+        'dirty': '#6c757d',
+        'maintenance': '#ffc107'
+    };
+    return colors[status] || '#6c757d';
+}
+
+function handleRoomClick(info) {
+    const props = info.event.extendedProps;
+
+    if (props.status === 'available') {
+        // Show reservation modal for available room
+        showReservationModal(props.roomId, info.event.start);
+    } else if (props.bookingId) {
+        // Show booking details
+        showBookingDetails(props.bookingId);
+    } else {
+        // For events without booking ID, show a message
+        alert('No booking information available for this event.');
+    }
+}
+
+function showReservationModal(roomId, date) {
+    // Create reservation modal
+    const modalHtml = `
+    <div class="modal fade" id="reservationModal" tabindex="-1" aria-labelledby="reservationModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="reservationModalLabel">
+                        <i class="fas fa-calendar-plus me-2"></i>Create Room Reservation
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="reservationForm">
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="guestName" class="form-label">Guest Name *</label>
+                                <input type="text" class="form-control" id="guestName" name="guest_name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="phoneNumber" class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" id="phoneNumber" name="phone_number" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="email" name="email" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="roomType" class="form-label">Room Type</label>
+                                <select class="form-select" id="roomType" name="room_type">
+                                    <option value="Standard">Standard</option>
+                                    <option value="AC">AC</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="startDate" class="form-label">Check-in Date *</label>
+                                <input type="date" class="form-control" id="startDate" name="start_date" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="endDate" class="form-label">Check-out Date *</label>
+                                <input type="date" class="form-control" id="endDate" name="end_date" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="adultsCount" class="form-label">Adults</label>
+                                <input type="number" class="form-control" id="adultsCount" name="adults_count" value="1" min="1">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="childrenCount" class="form-label">Children</label>
+                                <input type="number" class="form-control" id="childrenCount" name="children_count" value="0" min="0">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="babiesCount" class="form-label">Babies</label>
+                                <input type="number" class="form-control" id="babiesCount" name="babies_count" value="0" min="0">
+                            </div>
+                            <div class="col-12">
+                                <label for="specialRequests" class="form-label">Special Requests</label>
+                                <textarea class="form-control" id="specialRequests" name="special_requests" rows="3" placeholder="Any special requests or notes..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-1"></i>Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>Create Reservation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>`;
+
+    // Remove existing modal if present
+    const existingModal = document.getElementById('reservationModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+
+    // Add modal to page
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+    // Set default dates
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+
+    if (date) {
+        const dateStr = date.toISOString().split('T')[0];
+        startDateInput.value = dateStr;
+        // Set end date to next day
+        const nextDay = new Date(date);
+        nextDay.setDate(nextDay.getDate() + 1);
+        endDateInput.value = nextDay.toISOString().split('T')[0];
+    }
+
+    // Set min dates
+    const today = new Date().toISOString().split('T')[0];
+    startDateInput.min = today;
+    endDateInput.min = today;
+
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('reservationModal'));
+    modal.show();
+
+    // Handle form submission
+    document.getElementById('reservationForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        formData.append('room_uid', roomId);
+
+        // Show loading
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Creating...';
+        submitBtn.disabled = true;
+
+        fetch('/api/staff-create-booking/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Success
+                modal.hide();
+                alert('Reservation created successfully!');
+
+                // Refresh calendar
+                if (window.calendarInstance) {
+                    window.calendarInstance.refetchEvents();
+                }
+
+                // Refresh page to show new booking
+                location.reload();
+            } else {
+                // Error
+                alert('Error: ' + (data.error || 'Unknown error occurred'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while creating the reservation.');
+        })
+        .finally(() => {
+            // Reset button
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        });
+    });
+}
+
+function showBookingDetails(bookingId) {
+    console.log('DEBUG: showBookingDetails called with bookingId:', bookingId);
+
+    // Fetch booking details from API
+    fetch(`/api/booking-details/${bookingId}/`)
+        .then(response => {
+            console.log('DEBUG: API response status:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('DEBUG: Booking details data:', data);
+            if (data.success) {
+                const booking = data.booking;
+
+                // Create booking summary modal (similar to the booking summary card)
+                const modalHtml = `
+                <div class="modal fade" id="bookingSummaryModal" tabindex="-1" aria-labelledby="bookingSummaryModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title" id="bookingSummaryModalLabel">
+                                    <i class="fas fa-receipt me-2"></i>Booking Summary
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                        <div class="col-md-12">
+                                        <h4 class="text-primary">${booking.hotel_name}</h4>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <p><strong>Booking ID:</strong> #${booking.uid.slice(-8)}</p>
+                                                <p><strong>Room Type:</strong> ${booking.room_type || 'Standard'}</p>
+                                                <p><strong>Check-in:</strong> ${new Date(booking.start_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                                                <p><strong>Check-out:</strong> ${new Date(booking.end_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <p><strong>Guests:</strong> ${booking.adults_count} Adults
+                                                    ${booking.children_count ? `, ${booking.children_count} Children` : ''}
+                                                    ${booking.babies_count ? `, ${booking.babies_count} Babies` : ''}</p>
+                                                <p><strong>Phone:</strong> ${booking.phone_number || 'Not provided'}</p>
+                                                <p><strong>Email:</strong> ${booking.email || 'Not provided'}</p>
+                                                <p><strong>City:</strong> ${booking.city || 'Not provided'}</p>
+                                                ${booking.special_requests ? `<p><strong>Special Requests:</strong> ${booking.special_requests}</p>` : ''}
+                                            </div>
+                                        </div>
+                                        <hr>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="text-success mb-0"><strong>Total Amount: ₱${parseFloat(booking.total_price).toLocaleString()}</strong></h5>
+                                                <small class="text-muted">Status: ${booking.status_display || booking.status}</small>
+                                            </div>
+                                            <div>
+                                                <button type="button" class="btn btn-outline-primary btn-sm me-2" onclick="printReservation('${booking.uid}')">
+                                                    <i class="fas fa-print me-1"></i>Print
+                                                </button>
+                                                <button type="button" class="btn btn-outline-info btn-sm" onclick="viewReservationDetails('${booking.uid}')">
+                                                    <i class="fas fa-eye me-1"></i>View Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-1"></i>Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+
+                // Remove existing modal if present
+                const existingModal = document.getElementById('bookingSummaryModal');
+                if (existingModal) {
+                    existingModal.remove();
+                }
+
+                // Add modal to page
+                document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('bookingSummaryModal'));
+                modal.show();
+
+            } else {
+                alert('Error: ' + (data.error || 'Could not load booking details'));
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching booking details:', error);
+            alert('Could not load booking details. Please try again.');
+        });
+}
+
+// Global functions for button actions
+function viewReservationDetails(bookingId) {
+    // Redirect to booking details page
+    window.location.href = `/booking-details/${bookingId}/`;
+}
+
+function modifyReservation(bookingId) {
+    // Redirect to modify booking page
+    window.location.href = `/modify-booking/${bookingId}/`;
+}
+
+function setCancelBookingId(bookingId) {
+    document.getElementById('cancelBookingId').value = bookingId;
+}
+
+function cancelBooking(bookingId) {
+    setCancelBookingId(bookingId);
+    const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+    modal.show();
+}
+
+function printReservation(bookingId) {
+    // Open print page in new window
+    window.open(`/print-booking/${bookingId}/`, '_blank');
+}
+
+function addReview(bookingId) {
+    // Implement review functionality - could redirect to review page
+    console.log('Add review for booking:', bookingId);
+    // For now, just show an alert
+    alert('Review functionality will be implemented soon!');
+}
+
+// User Bookings Calendar Functions
+function initializeUserBookingsCalendar() {
+    console.log('DEBUG: Initializing user bookings calendar');
+    const calendarEl = document.getElementById('userBookingsCalendar');
+
+    if (!calendarEl) {
+        console.error('User bookings calendar element not found');
+        return;
+    }
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        height: 500,
+        events: function(fetchInfo, successCallback, failureCallback) {
+            console.log('DEBUG: Fetching user bookings for calendar');
+            fetchUserBookings(fetchInfo.start, fetchInfo.end, successCallback, failureCallback);
+        },
+        eventClick: function(info) {
+            // Handle booking click - show booking details
+            handleUserBookingClick(info);
+        },
+        dayCellDidMount: function(info) {
+            // Add custom styling for days
+            if (info.date < new Date()) {
+                info.el.style.backgroundColor = '#f8f9fa';
+            }
+        }
+    });
+
+    calendar.render();
+    window.userBookingsCalendarInstance = calendar;
+}
+
+function fetchUserBookings(startDate, endDate, successCallback, failureCallback) {
+    console.log('DEBUG: fetchUserBookings called with dates:', startDate, endDate);
+
+    const apiUrl = `/api/user-bookings-calendar/?start=${startDate.toISOString().split('T')[0]}&end=${endDate.toISOString().split('T')[0]}`;
+
+    fetch(apiUrl)
+        .then(response => {
+            console.log('DEBUG: User bookings API response status:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('DEBUG: User bookings API response data:', data);
+            const events = [];
+
+            // Process user bookings data
+            if (data.bookings && data.bookings.length > 0) {
+                data.bookings.forEach(booking => {
+                    const eventColor = getBookingStatusColor(booking.status);
+                    events.push({
+                        id: `user-booking-${booking.uid}`,
+                        title: `${booking.hotel_name} - ${booking.status_title}`,
+                        start: booking.start_date,
+                        end: booking.end_date,
+                        color: eventColor,
+                        extendedProps: {
+                            bookingId: booking.uid,
+                            status: booking.status,
+                            hotelName: booking.hotel_name,
+                            totalPrice: booking.total_price,
+                            roomType: booking.room_type
+                        }
+                    });
+                });
+            }
+
+            console.log('DEBUG: Created user booking events:', events.length);
+            successCallback(events);
+        })
+        .catch(error => {
+            console.error('Error fetching user bookings:', error);
+            const calendarEl = document.getElementById('userBookingsCalendar');
+            if (calendarEl) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'alert alert-warning mt-3';
+                errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Could not load your bookings. Please refresh the page.';
+                calendarEl.parentNode.appendChild(errorDiv);
+            }
+            failureCallback(error);
+        });
+}
+
+function getBookingStatusColor(status) {
+    const colors = {
+        'pending': '#ffc107',
+        'confirmed': '#28a745',
+        'checked_in': '#007bff',
+        'in_house': '#17a2b8',
+        'checked_out': '#6c757d',
+        'completed': '#28a745',
+        'cancelled': '#dc3545',
+        'no_show': '#6c757d',
+        'overstay': '#fd7e14'
+    };
+    return colors[status] || '#6c757d';
+}
+
+function getStatusColor(status) {
+    const colors = {
+        'pending': 'warning',
+        'confirmed': 'success',
+        'checked_in': 'primary',
+        'in_house': 'info',
+        'checked_out': 'secondary',
+        'completed': 'success',
+        'cancelled': 'danger',
+        'no_show': 'dark',
+        'overstay': 'danger'
+    };
+    return colors[status] || 'secondary';
+}
+
+function handleUserBookingClick(info) {
+    const props = info.event.extendedProps;
+    const bookingDetails = `
+        <strong>Hotel:</strong> ${props.hotelName}<br>
+        <strong>Status:</strong> ${props.status.charAt(0).toUpperCase() + props.status.slice(1)}<br>
+        <strong>Room Type:</strong> ${props.roomType || 'Standard'}<br>
+        <strong>Total Price:</strong> ₱${props.totalPrice}<br>
+        <strong>Check-in:</strong> ${info.event.start.toLocaleDateString()}<br>
+        <strong>Check-out:</strong> ${info.event.end ? info.event.end.toLocaleDateString() : 'N/A'}
+    `;
+
+    // Show booking details in a modal or alert
+    const modalHtml = `
+    <div class="modal fade" id="userBookingModal" tabindex="-1" aria-labelledby="userBookingModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="userBookingModalLabel">Booking Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    ${bookingDetails}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="viewReservationDetails('${props.bookingId}')">View Full Details</button>
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    // Remove existing modal if present
+    const existingModal = document.getElementById('userBookingModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+
+    // Add modal to page
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('userBookingModal'));
+    modal.show();
+}
+</script>
+
+<!-- Custom Styles -->
+<style>
+.reservation-card {
+    transition: all 0.3s ease;
+    border-left: 4px solid #006400;
+}
+
+.reservation-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+
+.btn-group .btn {
+    border-radius: 0.375rem;
+    margin-right: 0.25rem;
+}
+
+.btn-group .btn:last-child {
+    margin-right: 0;
+}
+
+.card-header {
+    border-bottom: 2px solid rgba(0, 100, 0, 0.1);
+}
+
+.badge {
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .btn-group {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .btn-group .btn {
+        margin-bottom: 0.25rem;
+        margin-right: 0;
+        width: 100%;
+    }
+    
+    .btn-group .btn:last-child {
+        margin-bottom: 0;
+    }
+}
+</style>
+
+<!-- Footer (if needed) -->
+<div class="fixed-bottom">
+    {% comment %}{% include "layouts/footer.html" %}{% endcomment %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Manage Housekeeping Schedule</h2>
+
+    <form method="post" class="mb-4">
+        {% csrf_token %}
+        <div class="row">
+            <div class="col-md-4">
+                <label for="room" class="form-label">Room</label>
+                <select name="room" id="room" class="form-control" required>
+                    <option value="">Select Room</option>
+                    {% for room in rooms %}
+                    <option value="{{ room.uid }}">{{ room.hotel.hotel_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="assigned_to" class="form-label">Assigned To</label>
+                <select name="assigned_to" id="assigned_to" class="form-control">
+                    <option value="">Select User</option>
+                    {% for user in assignable_users %}
+                    <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }} ({{ user.userprofile.role }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary form-control">Add Schedule</button>
+            </div>
+        </div>
+    </form>
+
+    <h3>Existing Schedules</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Location</th>
+                <th>Description</th>
+                <th>Scheduled Date</th>
+                <th>Status</th>
+                <th>Assigned To</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for schedule in schedules %}
+            <tr>
+                <td>{{ schedule.hotel.hotel_name }}</td>
+                <td>{{ schedule.description }}</td>
+                <td>{{ schedule.scheduled_date }}</td>
+                <td>{{ schedule.status }}</td>
+                <td>{% if schedule.assigned_to %}{{ schedule.assigned_to.first_name }} {{ schedule.assigned_to.last_name }}{% else %}Not Assigned{% endif %}</td>
+                <td>
+                    <form method="post" action="{% url 'update_housekeeping_status' %}" style="display: inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="schedule_uid" value="{{ schedule.uid }}">
+                        <input type="hidden" name="status" value="pending">
+                        <button type="submit" class="btn btn-sm {% if schedule.status == 'pending' %}btn-success{% else %}btn-outline-secondary{% endif %}">Pending</button>
+                    </form>
+                    <form method="post" action="{% url 'update_housekeeping_status' %}" style="display: inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="schedule_uid" value="{{ schedule.uid }}">
+                        <input type="hidden" name="status" value="in_progress">
+                        <button type="submit" class="btn btn-sm {% if schedule.status == 'in_progress' %}btn-warning{% else %}btn-outline-secondary{% endif %}">In Progress</button>
+                    </form>
+                    <form method="post" action="{% url 'update_housekeeping_status' %}" style="display: inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="schedule_uid" value="{{ schedule.uid }}">
+                        <input type="hidden" name="status" value="completed">
+                        <button type="submit" class="btn btn-sm {% if schedule.status == 'completed' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Completed</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
